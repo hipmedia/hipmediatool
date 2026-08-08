@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo App Giao Đồ Ăn - Mobile Skins</title>
+  <style>
+    :root {
+      --phone: #f7f8fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --brand: #19c37d;
+      --brand-dark: #0ea768;
+      --accent: #ff6b57;
+      --shadow: 0 18px 50px rgba(17, 24, 39, 0.12);
+      --header-start: #15d3b4;
+      --header-end: #11bfa3;
+      --hero-start: #22d3b6;
+      --hero-end: #0fbf9f;
+      --primary-button: #1ac685;
+      --primary-button-dark: #0ea768;
+      --chip-bg: rgba(255,255,255,0.18);
+      --chip-border: rgba(255,255,255,0.24);
+      --section-shadow: 0 10px 24px rgba(17,24,39,0.06);
+      --input-shadow: 0 8px 18px rgba(0,0,0,0.08);
+      --bottom-bar-bg: rgba(255,255,255,0.96);
+      --bottom-bar-border: rgba(229,231,235,0.95);
+      --restaurant-radius: 22px;
+    }
+
+    body.theme-coupang {
+      --phone: #f3f4f6;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --accent: #f97316;
+      --header-start: #ffffff;
+      --header-end: #ffffff;
+      --hero-start: #2563eb;
+      --hero-end: #1d4ed8;
+      --primary-button: #2563eb;
+      --primary-button-dark: #1d4ed8;
+      --chip-bg: rgba(255,255,255,0.12);
+      --chip-border: rgba(255,255,255,0.16);
+      --section-shadow: 0 6px 18px rgba(15,23,42,0.06);
+      --input-shadow: none;
+      --bottom-bar-bg: rgba(255,255,255,0.98);
+      --bottom-bar-border: rgba(226,232,240,1);
+      --restaurant-radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #f8fafc 0%, #e6ebf2 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 430px;
+      background: #111827;
+      border-radius: 40px;
+      padding: 10px;
+      box-shadow: 0 30px 80px rgba(17, 24, 39, 0.28);
+      position: relative;
+    }
+
+    .phone-shell::before {
+      content: "";
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 28px;
+      border-radius: 999px;
+      background: #000;
+      z-index: 3;
+    }
+
+    .screen {
+      position: relative;
+      height: min(880px, 88vh);
+      background: var(--phone);
+      border-radius: 32px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    .statusbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px 10px;
+      padding-top: 22px;
+      font-size: 12px;
+      font-weight: 800;
+      background: linear-gradient(180deg, var(--header-start) 0%, var(--header-end) 100%);
+      color: #fff;
+    }
+
+    .appbar,
+    .tracking-header {
+      background: linear-gradient(180deg, var(--header-start) 0%, var(--header-end) 100%);
+      color: white;
+      padding: 10px 18px 18px;
+    }
+
+    .tracking-header {
+      padding-top: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .appbar-top,
+    .tracking-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .icon-btn,
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.16);
+      font-size: 16px;
+      color: inherit;
+      border: none;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .back-btn {
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+    }
+
+    body.theme-coupang .statusbar,
+    body.theme-coupang .appbar,
+    body.theme-coupang .tracking-header {
+      color: #111827;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    body.theme-coupang .location-title,
+    body.theme-coupang .tracking-sub {
+      color: #64748b;
+    }
+
+    body.theme-coupang .btn-soft,
+    body.theme-coupang .icon-btn,
+    body.theme-coupang .back-btn {
+      background: #f1f5f9;
+      color: #111827;
+    }
+
+    .location-title {
+      font-size: 13px;
+      color: rgba(255,255,255,0.78);
+      margin-bottom: 4px;
+    }
+
+    .location-main {
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .input, textarea, button {
+      font: inherit;
+    }
+
+    .input {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      outline: none;
+      border-radius: 16px;
+      background: white;
+      color: var(--text);
+      box-shadow: var(--input-shadow);
+    }
+
+    .btn-soft {
+      border: none;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.14);
+      color: white;
+      padding: 0 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .content,
+    .tracking-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 120px;
+      display: grid;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .demo-banner {
+      background: linear-gradient(135deg, #fff7ed, #ffedd5);
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      padding: 12px 14px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+      color: white;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      right: -32px;
+      top: -20px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+    }
+
+    .hero-title {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.88);
+      position: relative;
+      z-index: 1;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pill-row::-webkit-scrollbar { display: none; }
+
+    .pill {
+      white-space: nowrap;
+      background: var(--chip-bg);
+      border: 1px solid var(--chip-border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .section,
+    .track-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--section-shadow);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .sub,
+    .tracking-sub {
+      font-size: 12px;
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+
+    .sub {
+      color: var(--muted);
+    }
+
+    .restaurant-grid,
+    .menu-list,
+    .cart-list,
+    .info-grid,
+    .summary,
+    .progress,
+    .timeline,
+    .order-summary-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .restaurant {
+      border: 1px solid var(--line);
+      border-radius: var(--restaurant-radius);
+      overflow: hidden;
+      background: white;
+    }
+
+    .thumb {
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      background: linear-gradient(135deg, #fef3c7, #fed7aa);
+    }
+
+    .restaurant:nth-child(2) .thumb { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+    .restaurant:nth-child(3) .thumb { background: linear-gradient(135deg, #ede9fe, #ddd6fe); }
+    .restaurant:nth-child(4) .thumb { background: linear-gradient(135deg, #dcfce7, #bbf7d0); }
+
+    .restaurant-body { padding: 14px; }
+
+    .restaurant-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .restaurant-name {
+      font-size: 17px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #374151;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .menu-item,
+    .cart-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      border-radius: 16px;
+    }
+
+    .menu-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: #fcfcfd;
+    }
+
+    .cart-item {
+      padding: 13px;
+      background: #f9fafb;
+      border: 1px solid #edf0f3;
+      border-radius: 18px;
+    }
+
+    .menu-name {
+      font-weight: 800;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .menu-desc,
+    .cart-meta,
+    .timeline-text span,
+    .rider-meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .menu-right {
+      display: grid;
+      justify-items: end;
+      gap: 8px;
+    }
+
+    .price {
+      font-weight: 900;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    .add-btn {
+      border: none;
+      background: #111827;
+      color: white;
+      border-radius: 12px;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #374151;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      resize: vertical;
+      min-height: 88px;
+      outline: none;
+      background: white;
+    }
+
+    .payment-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .payment-option {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      background: #fff;
+      transition: 0.2s ease;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .payment-option.active {
+      border-color: var(--brand);
+      background: #eefdf6;
+      color: var(--brand-dark);
+      box-shadow: inset 0 0 0 1px rgba(24, 195, 126, 0.2);
+    }
+
+
+    .voucher-field {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .voucher-intro {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .voucher-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .voucher-card {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: 6px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    .voucher-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(25,195,125,0.55);
+      box-shadow: 0 10px 22px rgba(17,24,39,0.06);
+    }
+
+    .voucher-card.active {
+      border-color: var(--brand);
+      background: linear-gradient(180deg, #eefdf6, #ffffff);
+      box-shadow: inset 0 0 0 1px rgba(25,195,125,0.18);
+    }
+
+    .voucher-card.locked {
+      opacity: 0.72;
+      background: #f8fafc;
+    }
+
+    .voucher-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .voucher-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .voucher-desc,
+    .voucher-status,
+    .voucher-summary {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .voucher-status {
+      font-weight: 800;
+    }
+
+    .voucher-tag {
+      border-radius: 999px;
+      padding: 5px 8px;
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .voucher-card.active .voucher-tag,
+    .voucher-status.ready {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .voucher-status.locked {
+      color: #b45309;
+    }
+
+    .voucher-summary {
+      margin-top: 8px;
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      font-weight: 750;
+    }
+
+    .voucher-line strong,
+    .saving-text {
+      color: #16a34a;
+    }
+
+    .app-credit-note {
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .app-credit-note p {
+      margin: 0;
+    }
+
+    .app-credit-note p + p {
+      margin-top: 8px;
+    }
+
+    .empty {
+      padding: 20px;
+      border: 1px dashed #d1d5db;
+      border-radius: 18px;
+      text-align: center;
+      color: var(--muted);
+      background: #fafafa;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .cart-item h4,
+    .tracking-title,
+    .rider-name {
+      margin: 0;
+      font-weight: 900;
+    }
+
+    .cart-item h4 { font-size: 14px; margin-bottom: 6px; }
+    .tracking-title { font-size: 18px; }
+    .rider-name { font-size: 15px; margin-bottom: 4px; }
+
+    .qty-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      border: none;
+      background: #e5e7eb;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .summary {
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .sum-row,
+    .order-summary-grid div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .sum-row.total {
+      font-size: 17px;
+      font-weight: 900;
+      color: #111827;
+      margin-top: 2px;
+    }
+
+    .progress { display: none; margin-top: 16px; }
+    .progress.active { display: grid; }
+
+    .step,
+    .timeline-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .step {
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fbfbfc;
+      font-size: 13px;
+    }
+
+    .dot,
+    .timeline-dot {
+      border-radius: 50%;
+      background: #d1d5db;
+      transition: 0.3s ease;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+    }
+
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+    }
+
+    .step.done .dot { background: var(--primary-button); }
+
+    .step.active .dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(255, 107, 87, 0.15);
+    }
+
+    .timeline-item.done .timeline-dot,
+    .timeline-item.active .timeline-dot {
+      background: var(--primary-button);
+    }
+
+    .timeline-item.active .timeline-dot {
+      box-shadow: 0 0 0 6px rgba(25,195,125,0.16);
+    }
+
+    .timeline-text strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .receipt {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #f0fdf4, #ffffff);
+      border: 1px solid #bbf7d0;
+      display: none;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .receipt.show { display: block; }
+
+    .receipt h3 {
+      margin: 0 0 10px;
+      color: #166534;
+      font-size: 15px;
+    }
+
+    .mini-note,
+    .footer-note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .footer-note { margin-top: 14px; }
+
+    .map-card {
+      background: linear-gradient(180deg, #dff7ea 0%, #ecfeff 100%);
+      border-radius: 24px;
+      padding: 18px;
+      min-height: 220px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #d1fae5;
+    }
+
+    .map-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px);
+      background-size: 34px 34px;
+      opacity: 0.8;
+    }
+
+    .road {
+      position: absolute;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    .road.one { width: 240px; height: 14px; top: 56px; left: 40px; transform: rotate(8deg); }
+    .road.two { width: 16px; height: 180px; top: 24px; right: 76px; }
+    .road.three { width: 190px; height: 12px; bottom: 54px; left: 56px; transform: rotate(-18deg); }
+
+    .map-pin,
+    .map-bike {
+      position: absolute;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 0 10px 24px rgba(15,23,42,0.12);
+    }
+
+    .map-pin {
+      width: 46px;
+      height: 46px;
+      background: white;
+      font-size: 22px;
+    }
+
+    .map-bike {
+      width: 54px;
+      height: 54px;
+      background: #111827;
+      color: white;
+      font-size: 24px;
+      left: 48%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      animation: floatBike 2.2s ease-in-out infinite;
+      transition: left 0.8s ease, top 0.8s ease;
+    }
+
+    .store-pin { top: 24px; left: 34px; }
+    .home-pin { right: 30px; bottom: 30px; }
+
+    @keyframes floatBike {
+      0%, 100% { transform: translate(-50%, -50%); }
+      50% { transform: translate(-50%, calc(-50% - 8px)); }
+    }
+
+    .map-label {
+      position: absolute;
+      z-index: 2;
+      background: rgba(255,255,255,0.86);
+      color: #0f172a;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+
+    .store-label { top: 76px; left: 22px; }
+    .home-label { right: 18px; bottom: 82px; }
+    .rider-label { left: 50%; top: 68%; transform: translateX(-50%); }
+
+    .eta-card {
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+      color: white;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--section-shadow);
+    }
+
+    .eta-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .eta-big {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .eta-small {
+      font-size: 12px;
+      color: rgba(255,255,255,0.84);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .eta-badge {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 16px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .rider-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: #111827;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .call-btn {
+      border: none;
+      border-radius: 14px;
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .bottom-bar,
+    .tracking-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: var(--bottom-bar-bg);
+      border: 1px solid var(--bottom-bar-border);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 -10px 30px rgba(17,24,39,0.08);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      z-index: 5;
+    }
+
+    .bottom-bar { border-radius: 24px; }
+    .tracking-bottom { border-radius: 22px; }
+
+    .bottom-total {
+      display: grid;
+      gap: 2px;
+    }
+
+    .bottom-total span {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .bottom-total strong {
+      font-size: 18px;
+      font-weight: 900;
+      color: #111827;
+    }
+
+    .order-btn,
+    .tracking-bottom button {
+      border: none;
+      background: var(--primary-button);
+      color: white;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .order-btn {
+      min-width: 132px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      box-shadow: 0 12px 24px rgba(25,195,125,0.24);
+    }
+
+    .order-btn:hover,
+    .tracking-bottom button:hover {
+      background: var(--primary-button-dark);
+    }
+
+
+    .menu-qty-control {
+      display: grid;
+      grid-template-columns: auto minmax(58px, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      width: 132px;
+    }
+
+    .menu-qty-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 11px;
+      background: #111827;
+      color: white;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .menu-qty-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .qty-select {
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: white;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+      padding: 0 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .call-card {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 12%, #374151 0%, #111827 44%, #030712 100%);
+      color: white;
+      border-radius: 32px;
+      padding: 34px 22px 26px;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .call-card.show {
+      display: flex;
+      animation: callFade 0.26s ease-out;
+    }
+
+    .call-card::after {
+      content: "";
+      position: absolute;
+      right: -64px;
+      top: -76px;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+    }
+
+    .call-main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      gap: 14px;
+      margin-top: 42px;
+    }
+
+    .call-pill {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 900;
+      color: rgba(255,255,255,0.82);
+    }
+
+    .call-avatar {
+      width: 112px;
+      height: 112px;
+      border-radius: 38px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.08));
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.24);
+    }
+
+    .call-title {
+      font-size: 25px;
+      font-weight: 950;
+      line-height: 1.15;
+      margin-top: 4px;
+    }
+
+    .call-sub {
+      font-size: 13px;
+      color: rgba(255,255,255,0.72);
+      line-height: 1.55;
+      max-width: 300px;
+    }
+
+    .call-live-area {
+      display: none;
+      width: 100%;
+      gap: 14px;
+      justify-items: center;
+    }
+
+    .call-card.answered .call-live-area {
+      display: grid;
+    }
+
+    .call-wave {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 42px;
+      margin-top: 4px;
+    }
+
+    .call-wave span {
+      width: 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.84);
+      animation: wavePulse 0.8s ease-in-out infinite;
+    }
+
+    .call-wave span:nth-child(1) { height: 12px; animation-delay: 0s; }
+    .call-wave span:nth-child(2) { height: 25px; animation-delay: 0.08s; }
+    .call-wave span:nth-child(3) { height: 36px; animation-delay: 0.16s; }
+    .call-wave span:nth-child(4) { height: 20px; animation-delay: 0.24s; }
+    .call-wave span:nth-child(5) { height: 31px; animation-delay: 0.32s; }
+    .call-wave span:nth-child(6) { height: 14px; animation-delay: 0.4s; }
+
+    .call-caption {
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 14px 15px;
+      color: rgba(255,255,255,0.94);
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.55;
+      max-width: 330px;
+    }
+
+    .call-actions {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding-bottom: 10px;
+    }
+
+    .call-action-btn {
+      border: none;
+      width: 76px;
+      height: 76px;
+      border-radius: 999px;
+      color: white;
+      font-size: 30px;
+      cursor: pointer;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.24);
+    }
+
+    .call-answer-btn { background: #22c55e; }
+    .call-end-btn { background: #ef4444; display: none; }
+    .call-card.answered .call-answer-btn { display: none; }
+    .call-card.answered .call-end-btn { display: block; }
+
+    .call-action-label {
+      color: rgba(255,255,255,0.72);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .rating-card {
+      display: none;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--section-shadow);
+      border: 1px solid rgba(229,231,235,0.75);
+    }
+
+    .rating-card.show {
+      display: block;
+      animation: cardPop 0.28s ease-out;
+    }
+
+    .rating-block {
+      display: grid;
+      gap: 10px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .rating-block:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .rating-block-title {
+      font-size: 14px;
+      font-weight: 950;
+      color: var(--text);
+    }
+
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      margin: 2px 0 2px;
+    }
+
+    .star-btn {
+      border: none;
+      background: #f3f4f6;
+      color: #d1d5db;
+      border-radius: 14px;
+      width: 42px;
+      height: 42px;
+      font-size: 22px;
+      cursor: pointer;
+      transition: transform 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+
+    .star-btn.active {
+      color: #f59e0b;
+      background: #fffbeb;
+      transform: translateY(-2px);
+    }
+
+    .review-input {
+      width: 100%;
+      min-height: 74px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      resize: vertical;
+      outline: none;
+      font-size: 13px;
+      line-height: 1.45;
+      background: #fff;
+    }
+
+    .tip-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tip-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 16px;
+      padding: 11px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .tip-btn.active {
+      border-color: var(--brand);
+      background: #eefdf6;
+      color: var(--brand-dark);
+      box-shadow: inset 0 0 0 1px rgba(24, 195, 126, 0.2);
+    }
+
+    .rating-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .submit-rating-btn {
+      border: none;
+      background: var(--primary-button);
+      color: white;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .rating-result {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .rating-result.show { display: block; }
+
+    @keyframes callFade {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.6); opacity: 0.55; }
+      50% { transform: scaleY(1.1); opacity: 1; }
+    }
+
+    @keyframes cardPop {
+      from { transform: translateY(8px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 0;
+        background: #111827;
+      }
+
+      .phone-shell {
+        max-width: none;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      .phone-shell::before {
+        display: none;
+      }
+
+      .screen {
+        height: 100vh;
+        border-radius: 0;
+      }
+
+      .payment-row,
+      .search-wrap,
+      .bottom-bar,
+      .tracking-bottom {
+        grid-template-columns: 1fr;
+      }
+
+
+
+      .bottom-bar,
+      .tracking-bottom {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+      }
+
+      .order-btn,
+      .tracking-bottom button {
+        width: 100%;
+      }
+
+      .menu-qty-control {
+        width: 120px;
+      }
+
+      .call-card {
+        border-radius: 0;
+        padding-top: 44px;
+      }
+
+      .tip-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="screen">
+      <div id="orderPage" class="page active">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span>📶 5G 🔋 92%</span>
+        </div>
+
+        <div class="appbar">
+          <div class="appbar-top">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="icon-btn" id="themeBaeminBtn" type="button" title="Giao diện mint">Mint</button>
+              <button class="icon-btn" id="themeCoupangBtn" type="button" title="Giao diện xanh dương">Xanh</button>
+            </div>
+            <div>
+              <div class="location-title">Địa chỉ giao hàng</div>
+              <div class="location-main">Nhà mình <span style="font-size:14px; opacity:.8;">▼</span></div>
+            </div>
+            <button class="icon-btn" type="button" aria-label="Giỏ hàng">🛒</button>
+          </div>
+          <div class="search-wrap">
+            <input id="searchInput" class="input" placeholder="Tìm nhà hàng hoặc món ăn" />
+            <button id="resetBtn" class="btn-soft" type="button">Làm mới</button>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="demo-banner">
+            Trang chỉ dành cho DEMO / MOCKUP · Không phát sinh đơn hàng, thanh toán hay yêu cầu giao hàng thật.
+          </div>
+
+          <section class="hero-card">
+            <div class="hero-title">Hôm nay ăn gì đây?</div>
+            <div class="hero-sub">
+              Đây là trang demo mô phỏng trải nghiệm app giao đồ ăn trên di động. Có chọn món, nhập địa chỉ, chọn thanh toán và hiệu ứng tiến trình đơn hàng, nhưng toàn bộ chỉ là UI mô phỏng để luyện tập.
+            </div>
+            <div class="pill-row">
+              <div class="pill">Không thanh toán thật</div>
+              <div class="pill">Không gửi đơn thật</div>
+              <div class="pill">Demo UI mobile</div>
+              <div class="pill" id="skinLabel">Giao diện hiện tại: Mint</div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <div>
+                <h2>Quán gợi ý</h2>
+                <div class="sub">Thêm món bên dưới để trải nghiệm luồng đặt hàng trên mobile.</div>
+              </div>
+            </div>
+            <div id="restaurantGrid" class="restaurant-grid"></div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <div>
+                <h2>Thông tin giao hàng</h2>
+                <div class="sub">Thông tin nhập vào không được lưu, chỉ hiển thị trong bản demo.</div>
+              </div>
+            </div>
+
+            <div class="info-grid">
+              <div class="field">
+                <label for="customerName">Người nhận</label>
+                <input id="customerName" class="input" placeholder="Ví dụ: Nguyễn Văn A" />
+              </div>
+              <div class="field">
+                <label for="phone">Số điện thoại</label>
+                <input id="phone" class="input" placeholder="Ví dụ: 0901 234 567" />
+              </div>
+              <div class="field">
+                <label for="address">Địa chỉ giao hàng</label>
+                <input id="address" class="input" placeholder="Ví dụ: 123 Nguyễn Huệ, Quận 1, TP.HCM" />
+              </div>
+              <div class="field">
+                <label for="requestText">Ghi chú</label>
+                <textarea id="requestText" placeholder="Ví dụ: Để trước cửa / Cho sốt riêng giúp mình"></textarea>
+              </div>
+              <div class="field voucher-field">
+                <label>Voucher trước khi thanh toán</label>
+                <div class="voucher-intro">
+                  Chọn mã giống các app đặt đồ ăn: có đơn tối thiểu, mức giảm tối đa và có thể tự chọn mã giúp tổng thanh toán thấp nhất.
+                </div>
+                <div class="voucher-grid" id="voucherGrid"></div>
+                <div class="voucher-summary" id="voucherSummary">Chưa có mã nào được áp dụng.</div>
+              </div>
+
+              <div class="field">
+                <label>Phương thức thanh toán</label>
+                <div class="payment-row" id="paymentRow">
+                  <div class="payment-option active" data-payment="Thẻ">💳 Thẻ</div>
+                  <div class="payment-option" data-payment="Ví điện tử">📱 Ví điện tử</div>
+                  <div class="payment-option" data-payment="Thanh toán khi nhận">💵 Khi nhận hàng</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-title">
+              <div>
+                <h2>Giỏ hàng</h2>
+                <div class="sub">Có thể đổi số lượng và mô phỏng đặt hàng.</div>
+              </div>
+            </div>
+
+            <div id="cartList" class="cart-list"></div>
+
+            <div class="summary">
+              <div class="sum-row"><span>Tiền món</span><strong id="subtotal">0đ</strong></div>
+              <div class="sum-row"><span>Phí giao hàng</span><strong id="deliveryFee">0đ</strong></div>
+              <div class="sum-row"><span>Phí dịch vụ</span><strong id="serviceFee">0đ</strong></div>
+              <div class="sum-row voucher-line"><span id="voucherLabel">Voucher</span><strong id="voucherDiscount">-0đ</strong></div>
+              <div class="mini-note saving-text" id="voucherSavingNote">Tự động chọn mã tốt nhất khi đủ điều kiện.</div>
+              <div class="sum-row total"><span>Tổng thanh toán dự kiến</span><strong id="totalPrice">0đ</strong></div>
+            </div>
+
+            <div id="progressBox" class="progress">
+              <div class="step" id="step1"><div class="dot"></div><div>Xác nhận yêu cầu đặt hàng</div></div>
+              <div class="step" id="step2"><div class="dot"></div><div>Chờ cửa hàng nhận đơn</div></div>
+              <div class="step" id="step3"><div class="dot"></div><div>Đang chuẩn bị giao</div></div>
+              <div class="step" id="step4"><div class="dot"></div><div>Thông báo sắp đến</div></div>
+            </div>
+
+            <div id="receiptBox" class="receipt">
+              <h3>Đơn demo đã được hiển thị như đã tiếp nhận</h3>
+              <div id="receiptText"></div>
+              <div class="mini-note">
+                Đây là màn hình mô phỏng UI. Không có xác nhận thanh toán, gửi đơn hàng hay gọi tài xế thật.
+              </div>
+            </div>
+
+            <div class="footer-note">
+              Trang này có thể dùng cho portfolio, prototype UI, mẫu thuyết trình hoặc luyện tập frontend.
+            </div>
+
+            <div class="app-credit-note">
+              <p>Đây là bản dịch tiếng Việt từ app demo của tác giả @malheeelife từ @tuanngocday. Tôi KHÔNG SỞ HỮU APP NÀY, mọi thông tin vui lòng liên hệ tác giả.</p>
+              <p>App có cập nhật thêm tính năng gọi điện, áp voucher, đánh giá đơn hàng và shipper.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="bottom-bar">
+          <div class="bottom-total">
+            <span>Tổng thanh toán dự kiến</span>
+            <strong id="bottomTotalPrice">0đ</strong>
+          </div>
+          <button id="orderBtn" class="order-btn" type="button">Đặt đơn demo</button>
+        </div>
+      </div>
+
+      <div id="trackingPage" class="page">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span>📶 5G 🔋 92%</span>
+        </div>
+
+        <div class="tracking-header">
+          <div class="tracking-top">
+            <button id="backToOrderBtn" class="back-btn" type="button">←</button>
+            <div style="flex:1; text-align:center;">
+              <h2 class="tracking-title">Theo dõi đơn hàng</h2>
+              <div class="tracking-sub">Màn hình mô phỏng quá trình di chuyển của đơn demo.</div>
+            </div>
+            <div style="width:38px;"></div>
+          </div>
+        </div>
+
+        <div class="tracking-scroll">
+          <div class="demo-banner">
+            Màn hình theo dõi chỉ dành cho DEMO / MOCKUP · Không kết nối với vị trí tài xế thật hoặc trạng thái đơn hàng thời gian thực.
+          </div>
+
+          <section class="map-card">
+            <div class="map-grid"></div>
+            <div class="road one"></div>
+            <div class="road two"></div>
+            <div class="road three"></div>
+            <div class="map-pin store-pin">🏪</div>
+            <div class="map-pin home-pin">🏠</div>
+            <div class="map-bike" id="mapBike">🛵</div>
+            <div class="map-label store-label">Cửa hàng đã chuẩn bị xong</div>
+            <div class="map-label home-label" id="homeLabel">Địa chỉ giao hàng</div>
+            <div class="map-label rider-label" id="riderLabel">Tài xế đang giao</div>
+          </section>
+
+          <section class="eta-card">
+            <div class="eta-top">
+              <div>
+                <div class="eta-big" id="etaMinutes">12 phút</div>
+                <div class="eta-small" id="etaText">Tài xế sắp xuất phát và đang hướng đến bạn.</div>
+              </div>
+              <div class="eta-badge" id="trackingStatusBadge">Đang giao</div>
+            </div>
+          </section>
+
+          <section class="rating-card" id="ratingCard">
+            <div class="section-title" style="margin-bottom:10px;">
+              <div>
+                <h2 style="font-size:17px;">Đánh giá đơn hàng</h2>
+                <div class="sub">Đánh giá tài xế, tip nếu muốn, rồi đánh giá riêng phần món ăn. Tất cả đều là thao tác demo.</div>
+              </div>
+            </div>
+
+            <div class="rating-block">
+              <div class="rating-block-title">Đánh giá tài xế</div>
+              <div class="stars-row" id="starsRowDriver" aria-label="Chọn số sao đánh giá tài xế">
+                <button class="star-btn" type="button" data-rating="1">★</button>
+                <button class="star-btn" type="button" data-rating="2">★</button>
+                <button class="star-btn" type="button" data-rating="3">★</button>
+                <button class="star-btn" type="button" data-rating="4">★</button>
+                <button class="star-btn" type="button" data-rating="5">★</button>
+              </div>
+              <textarea class="review-input" id="driverReview" placeholder="Nhận xét về tài xế, ví dụ: gọi lịch sự, giao nhanh, để đồ đúng chỗ..."></textarea>
+              <div class="field">
+                <label>Tip cho tài xế</label>
+                <div class="tip-grid" id="tipGrid">
+                  <button class="tip-btn active" type="button" data-tip="0">Không tip</button>
+                  <button class="tip-btn" type="button" data-tip="10000">10.000đ</button>
+                  <button class="tip-btn" type="button" data-tip="15000">15.000đ</button>
+                  <button class="tip-btn" type="button" data-tip="20000">20.000đ</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rating-block">
+              <div class="rating-block-title">Đánh giá món ăn</div>
+              <div class="stars-row" id="starsRowFood" aria-label="Chọn số sao đánh giá món ăn">
+                <button class="star-btn" type="button" data-rating="1">★</button>
+                <button class="star-btn" type="button" data-rating="2">★</button>
+                <button class="star-btn" type="button" data-rating="3">★</button>
+                <button class="star-btn" type="button" data-rating="4">★</button>
+                <button class="star-btn" type="button" data-rating="5">★</button>
+              </div>
+              <textarea class="review-input" id="foodReview" placeholder="Nhận xét về món ăn, ví dụ: nóng, ngon, đóng gói kỹ, vị hơi nhạt..."></textarea>
+            </div>
+
+            <div class="rating-actions">
+              <button class="submit-rating-btn" id="submitRatingBtn" type="button">Gửi đánh giá demo</button>
+              <div class="rating-result" id="ratingResult"></div>
+            </div>
+          </section>
+
+
+          <section class="track-card">
+            <div class="section-title" style="margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:17px;">Thông tin tài xế</h2>
+                <div class="sub">Đây là thông tin minh họa, không kết nối với tài xế thật.</div>
+              </div>
+            </div>
+            <div class="rider-card">
+              <div class="avatar">🧑‍🍳</div>
+              <div>
+                <div class="rider-name">Tài xế Minh Nguyễn</div>
+                <div class="rider-meta">Giao bằng xe máy · Đánh giá 4.9 · Đang lái xe an toàn</div>
+              </div>
+              <button class="call-btn" type="button">Liên hệ</button>
+            </div>
+          </section>
+
+          <section class="track-card">
+            <div class="section-title" style="margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:17px;">Trạng thái đơn hàng</h2>
+                <div class="sub">Sau khi đơn được tiếp nhận, màn hình sẽ chuyển sang bước theo dõi đơn hàng.</div>
+              </div>
+            </div>
+            <div class="timeline">
+              <div class="timeline-item done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text"><strong>Đã xác nhận đơn</strong><span>Cửa hàng đã xác nhận nội dung đơn hàng.</span></div>
+              </div>
+              <div class="timeline-item done">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text"><strong>Đã nấu xong</strong><span>Đã đóng gói và sẵn sàng giao cho tài xế.</span></div>
+              </div>
+              <div class="timeline-item active" id="trackingActiveStep">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text"><strong>Tài xế đang giao</strong><span id="trackingActiveText">Tài xế đang di chuyển đến vị trí của bạn.</span></div>
+              </div>
+              <div class="timeline-item" id="trackingFinalStep">
+                <div class="timeline-dot"></div>
+                <div class="timeline-text"><strong>Sắp đến nơi</strong><span id="trackingFinalText">Tài xế sắp đến nơi trong ít phút nữa.</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="track-card">
+            <div class="section-title" style="margin-bottom:12px;">
+              <div>
+                <h2 style="font-size:17px;">Tóm tắt đơn hàng</h2>
+                <div class="sub">Hiển thị dựa trên thông tin đơn demo vừa đặt.</div>
+              </div>
+            </div>
+            <div class="order-summary-grid">
+              <div><span>Người đặt</span><strong id="trackingCustomerName">-</strong></div>
+              <div><span>Địa chỉ giao hàng</span><strong id="trackingAddress">-</strong></div>
+              <div><span>Phương thức thanh toán</span><strong id="trackingPayment">-</strong></div>
+              <div><span>Voucher</span><strong id="trackingVoucher">-</strong></div>
+              <div><span>Số tiền dự kiến</span><strong id="trackingTotal">0đ</strong></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="call-card" id="driverCallCard" aria-live="assertive">
+          <div class="call-main">
+            <div class="call-pill" id="callStateLabel">Cuộc gọi đến</div>
+            <div class="call-avatar">🛵</div>
+            <div class="call-title">Tài xế Minh Nguyễn</div>
+            <div class="call-sub">Tài xế đã đến nơi. Bấm nghe máy để nhận cuộc gọi mô phỏng và xem phụ đề.</div>
+            <div class="call-live-area">
+              <div class="call-wave" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="call-caption" id="callTranscript">Bạn ơi bạn xuống lấy đồ ăn giúp mình với! Mình để ở sảnh hay là để đâu được ạ?</div>
+            </div>
+          </div>
+          <div class="call-actions">
+            <button class="call-action-btn call-answer-btn" id="acceptCallBtn" type="button" aria-label="Nghe máy">📞</button>
+            <button class="call-action-btn call-end-btn" id="endCallBtn" type="button" aria-label="Tắt máy">☎️</button>
+            <div class="call-action-label" id="callActionLabel">Bấm để nghe máy</div>
+          </div>
+        </section>
+
+
+        <div class="tracking-bottom">
+          <div class="bottom-total">
+            <span>Trạng thái hiện tại</span>
+            <strong id="trackingBottomStatus">Tài xế đang giao</strong>
+          </div>
+          <button id="restartDemoBtn" type="button">Về đầu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const restaurants = [
+      {
+        id: 1,
+        name: 'Gà Rán Một Miếng',
+        emoji: '🍗',
+        time: '25~35 phút',
+        rating: '4.9',
+        fee: 25000,
+        category: 'Gà rán',
+        menus: [
+          { id: 'c1', name: 'Gà rán crispy hai vị', desc: 'Gà chiên giòn + sốt cay ngọt', price: 219000 },
+          { id: 'c2', name: 'Gà không xương sốt tương', desc: 'Vị mặn ngọt, ăn kèm củ cải muối', price: 199000 },
+          { id: 'c3', name: 'Cánh gà sốt mật ong', desc: '6 miếng cánh gà phủ sốt mật ong', price: 129000 },
+          { id: 'c4', name: 'Khoai tây lắc phô mai', desc: 'Món ăn kèm giòn rụm', price: 45000 }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Burger Bụng Vui',
+        emoji: '🍔',
+        time: '20~30 phút',
+        rating: '4.8',
+        fee: 22000,
+        category: 'Burger',
+        menus: [
+          { id: 'b1', name: 'Burger bò phô mai', desc: 'Bò nướng, cheddar, xà lách, sốt đặc biệt', price: 89000 },
+          { id: 'b2', name: 'Burger gà giòn cay', desc: 'Gà chiên giòn, sốt cay nhẹ, dưa chuột muối', price: 79000 },
+          { id: 'b3', name: 'Double Smash Burger', desc: 'Hai lớp bò ép mặt chảo, phô mai kép', price: 119000 },
+          { id: 'b4', name: 'Combo burger + khoai + nước', desc: 'Một phần ăn nhanh gọn cho bữa trưa', price: 139000 }
+        ]
+      },
+      {
+        id: 3,
+        name: 'Pizza Lò Đỏ',
+        emoji: '🍕',
+        time: '30~45 phút',
+        rating: '4.7',
+        fee: 30000,
+        category: 'Pizza',
+        menus: [
+          { id: 'pz1', name: 'Pizza Pepperoni', desc: 'Pepperoni Mỹ và phô mai mozzarella', price: 159000 },
+          { id: 'pz2', name: 'Pizza hải sản', desc: 'Tôm, mực, thanh cua, sốt kem tỏi', price: 179000 },
+          { id: 'pz3', name: 'Pizza 4 loại phô mai', desc: 'Mozzarella, cheddar, parmesan, blue cheese', price: 169000 },
+          { id: 'pz4', name: 'Mì Ý bò bằm', desc: 'Sốt cà chua, bò bằm, parmesan', price: 99000 }
+        ]
+      },
+      {
+        id: 4,
+        name: 'Tokyo Ramen Station',
+        emoji: '🍜',
+        time: '18~28 phút',
+        rating: '4.8',
+        fee: 28000,
+        category: 'Món Nhật',
+        menus: [
+          { id: 'r1', name: 'Ramen Tonkotsu', desc: 'Nước dùng xương đậm đà, trứng lòng đào', price: 110000 },
+          { id: 'r2', name: 'Ramen miso cay', desc: 'Nền súp miso cay ấm, thịt heo chashu', price: 120000 },
+          { id: 'r3', name: 'Karaage', desc: 'Gà chiên giòn kiểu Nhật', price: 65000 },
+          { id: 'r4', name: 'Gyoza áp chảo', desc: 'Há cảo Nhật nhân thịt và rau', price: 59000 }
+        ]
+      },
+      {
+        id: 5,
+        name: 'Sushi Sóng Xanh',
+        emoji: '🍣',
+        time: '25~40 phút',
+        rating: '4.9',
+        fee: 28000,
+        category: 'Sushi',
+        menus: [
+          { id: 's1', name: 'Combo sushi 12 miếng', desc: 'Cá hồi, cá ngừ, tôm và trứng cuộn', price: 149000 },
+          { id: 's2', name: 'Cơm cá hồi teriyaki', desc: 'Cá hồi nướng sốt teriyaki, cơm Nhật', price: 119000 },
+          { id: 's3', name: 'Sashimi cá hồi', desc: '8 lát cá hồi tươi, wasabi và gừng hồng', price: 169000 },
+          { id: 's4', name: 'California Roll', desc: 'Thanh cua, bơ, trứng cá chuồn', price: 99000 }
+        ]
+      },
+      {
+        id: 6,
+        name: 'Cơm Nhà Việt',
+        emoji: '🍚',
+        time: '20~35 phút',
+        rating: '4.6',
+        fee: 20000,
+        category: 'Món Việt',
+        menus: [
+          { id: 'v1', name: 'Phở bò đặc biệt', desc: 'Tái, nạm, gầu, nước dùng trong', price: 69000 },
+          { id: 'v2', name: 'Bún chả Hà Nội', desc: 'Chả nướng than hoa, nước chấm chua ngọt', price: 65000 },
+          { id: 'v3', name: 'Cơm tấm sườn bì chả', desc: 'Sườn nướng, bì, chả, trứng ốp la', price: 79000 },
+          { id: 'v4', name: 'Bánh mì bò nướng', desc: 'Bò nướng, đồ chua, pate, rau thơm', price: 45000 }
+        ]
+      },
+      {
+        id: 7,
+        name: 'Green Poke House',
+        emoji: '🥗',
+        time: '15~25 phút',
+        rating: '4.9',
+        fee: 18000,
+        category: 'Healthy',
+        menus: [
+          { id: 'g1', name: 'Poke cá hồi', desc: 'Cá hồi tươi, bơ, rong biển, cơm gạo lứt', price: 135000 },
+          { id: 'g2', name: 'Poke ức gà', desc: 'Ức gà áp chảo, trứng, ngô ngọt, salad', price: 119000 },
+          { id: 'g3', name: 'Salad Caesar gà', desc: 'Xà lách romaine, gà, parmesan, crouton', price: 99000 },
+          { id: 'g4', name: 'Sữa chua xoài granola', desc: 'Tráng miệng nhẹ, ít ngọt', price: 49000 }
+        ]
+      },
+      {
+        id: 8,
+        name: 'Trà Sữa Mây Mịn',
+        emoji: '🥤',
+        time: '10~20 phút',
+        rating: '4.7',
+        fee: 15000,
+        category: 'Đồ uống',
+        menus: [
+          { id: 'd1', name: 'Trà sữa trân châu đường đen', desc: 'Size L, trân châu mềm, ít đá', price: 49000 },
+          { id: 'd2', name: 'Matcha Latte', desc: 'Matcha Nhật Bản, sữa tươi', price: 59000 },
+          { id: 'd3', name: 'Trà đào cam sả', desc: 'Đào miếng, cam vàng, sả thơm', price: 45000 },
+          { id: 'd4', name: 'Cà phê sữa đá', desc: 'Đậm vị Việt Nam, nhiều đá', price: 39000 }
+        ]
+      },
+      {
+        id: 9,
+        name: 'Bếp Bánh Ngọt Pearl',
+        emoji: '🍰',
+        time: '20~30 phút',
+        rating: '4.8',
+        fee: 18000,
+        category: 'Tráng miệng',
+        menus: [
+          { id: 'k1', name: 'Cheesecake việt quất', desc: 'Phô mai béo nhẹ, sốt việt quất', price: 69000 },
+          { id: 'k2', name: 'Tiramisu ly', desc: 'Cà phê, mascarpone, cacao', price: 75000 },
+          { id: 'k3', name: 'Croissant bơ Pháp', desc: 'Vỏ giòn, ruột xốp, thơm bơ', price: 49000 },
+          { id: 'k4', name: 'Brownie socola', desc: 'Đậm vị cacao, hạt óc chó', price: 55000 }
+        ]
+      }
+    ];
+
+    const vouchers = [
+      {
+        id: 'auto',
+        title: 'Tự động chọn mã tốt nhất',
+        desc: 'App tự áp mã làm tổng thanh toán thấp nhất trong các mã đủ điều kiện.',
+        type: 'auto'
+      },
+      {
+        id: 'SAVE20_1M',
+        title: 'Giảm 20%',
+        desc: 'Tối đa 100.000đ cho đơn món từ 1.000.000đ.',
+        type: 'percent',
+        value: 0.2,
+        maxDiscount: 100000,
+        minOrder: 1000000
+      },
+      {
+        id: 'SAVE80_600',
+        title: 'Giảm 80.000đ',
+        desc: 'Áp dụng cho đơn món từ 600.000đ.',
+        type: 'fixed',
+        value: 80000,
+        minOrder: 600000
+      },
+      {
+        id: 'SAVE40_250',
+        title: 'Giảm 40.000đ',
+        desc: 'Áp dụng cho đơn món từ 250.000đ.',
+        type: 'fixed',
+        value: 40000,
+        minOrder: 250000
+      },
+      {
+        id: 'FREESHIP_150',
+        title: 'Freeship',
+        desc: 'Giảm phí giao hàng tối đa 30.000đ cho đơn món từ 150.000đ.',
+        type: 'shipping',
+        maxDiscount: 30000,
+        minOrder: 150000
+      }
+    ];
+
+    const state = {
+      cart: [],
+      selectedPayment: 'Thẻ',
+      selectedVoucherId: 'auto',
+      selectedDriverRating: 5,
+      selectedFoodRating: 5,
+      selectedTip: 0,
+      currentTimers: [],
+      trackingTimers: []
+    };
+
+    const els = {
+      orderPage: document.getElementById('orderPage'),
+      trackingPage: document.getElementById('trackingPage'),
+      restaurantGrid: document.getElementById('restaurantGrid'),
+      themeBaeminBtn: document.getElementById('themeBaeminBtn'),
+      themeCoupangBtn: document.getElementById('themeCoupangBtn'),
+      skinLabel: document.getElementById('skinLabel'),
+      cartList: document.getElementById('cartList'),
+      subtotal: document.getElementById('subtotal'),
+      deliveryFee: document.getElementById('deliveryFee'),
+      serviceFee: document.getElementById('serviceFee'),
+      voucherGrid: document.getElementById('voucherGrid'),
+      voucherSummary: document.getElementById('voucherSummary'),
+      voucherLabel: document.getElementById('voucherLabel'),
+      voucherDiscount: document.getElementById('voucherDiscount'),
+      voucherSavingNote: document.getElementById('voucherSavingNote'),
+      totalPrice: document.getElementById('totalPrice'),
+      bottomTotalPrice: document.getElementById('bottomTotalPrice'),
+      searchInput: document.getElementById('searchInput'),
+      resetBtn: document.getElementById('resetBtn'),
+      paymentRow: document.getElementById('paymentRow'),
+      orderBtn: document.getElementById('orderBtn'),
+      progressBox: document.getElementById('progressBox'),
+      receiptBox: document.getElementById('receiptBox'),
+      receiptText: document.getElementById('receiptText'),
+      customerName: document.getElementById('customerName'),
+      phone: document.getElementById('phone'),
+      address: document.getElementById('address'),
+      requestText: document.getElementById('requestText'),
+      backToOrderBtn: document.getElementById('backToOrderBtn'),
+      restartDemoBtn: document.getElementById('restartDemoBtn'),
+      etaMinutes: document.getElementById('etaMinutes'),
+      etaText: document.getElementById('etaText'),
+      trackingStatusBadge: document.getElementById('trackingStatusBadge'),
+      trackingBottomStatus: document.getElementById('trackingBottomStatus'),
+      trackingCustomerName: document.getElementById('trackingCustomerName'),
+      trackingAddress: document.getElementById('trackingAddress'),
+      trackingPayment: document.getElementById('trackingPayment'),
+      trackingVoucher: document.getElementById('trackingVoucher'),
+      trackingTotal: document.getElementById('trackingTotal'),
+      trackingActiveStep: document.getElementById('trackingActiveStep'),
+      trackingActiveText: document.getElementById('trackingActiveText'),
+      trackingFinalStep: document.getElementById('trackingFinalStep'),
+      trackingFinalText: document.getElementById('trackingFinalText'),
+      riderLabel: document.getElementById('riderLabel'),
+      homeLabel: document.getElementById('homeLabel'),
+      mapBike: document.getElementById('mapBike'),
+      driverCallCard: document.getElementById('driverCallCard'),
+      callStateLabel: document.getElementById('callStateLabel'),
+      callTranscript: document.getElementById('callTranscript'),
+      acceptCallBtn: document.getElementById('acceptCallBtn'),
+      endCallBtn: document.getElementById('endCallBtn'),
+      callActionLabel: document.getElementById('callActionLabel'),
+      ratingCard: document.getElementById('ratingCard'),
+      starsRowDriver: document.getElementById('starsRowDriver'),
+      starsRowFood: document.getElementById('starsRowFood'),
+      driverReview: document.getElementById('driverReview'),
+      foodReview: document.getElementById('foodReview'),
+      tipGrid: document.getElementById('tipGrid'),
+      submitRatingBtn: document.getElementById('submitRatingBtn'),
+      ratingResult: document.getElementById('ratingResult'),
+      steps: [
+        document.getElementById('step1'),
+        document.getElementById('step2'),
+        document.getElementById('step3'),
+        document.getElementById('step4')
+      ]
+    };
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat('vi-VN').format(value) + 'đ';
+    }
+
+
+    function clampQty(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return 0;
+      return Math.max(0, Math.min(99, Math.round(number)));
+    }
+
+    function qtyOptions(selectedQty) {
+      return Array.from({ length: 100 }, (_, qty) => {
+        const selected = qty === selectedQty ? 'selected' : '';
+        return `<option value="${qty}" ${selected}>${qty}</option>`;
+      }).join('');
+    }
+
+    function getCartItem(menuId) {
+      return state.cart.find(item => item.menuId === menuId);
+    }
+
+    function getMenuQty(menuId) {
+      const item = getCartItem(menuId);
+      return item ? item.qty : 0;
+    }
+
+    function calculateBaseTotals(items) {
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const deliveryFee = items.length ? Math.max(...items.map(item => item.fee)) : 0;
+      const serviceFee = subtotal > 0 ? Math.round(subtotal * 0.03) : 0;
+      return {
+        subtotal,
+        deliveryFee,
+        serviceFee,
+        beforeDiscount: subtotal + deliveryFee + serviceFee
+      };
+    }
+
+    function getVoucherById(voucherId) {
+      return vouchers.find(voucher => voucher.id === voucherId) || vouchers[0];
+    }
+
+    function getVoucherPreview(voucher, baseTotals) {
+      if (!voucher || voucher.type === 'auto') {
+        const best = getBestVoucher(baseTotals);
+        return {
+          voucher,
+          eligible: best.discount > 0,
+          missing: best.discount > 0 ? 0 : Math.max(0, Math.min(...vouchers.filter(item => item.type !== 'auto').map(item => item.minOrder || 0)) - baseTotals.subtotal),
+          discount: best.discount,
+          appliedVoucher: best.voucher,
+          status: best.discount > 0 ? `Tự chọn: ${best.voucher.title} · tiết kiệm ${formatPrice(best.discount)}` : 'Chưa có mã nào đủ điều kiện'
+        };
+      }
+
+      const minOrder = voucher.minOrder || 0;
+      const missing = Math.max(0, minOrder - baseTotals.subtotal);
+      if (missing > 0 || baseTotals.beforeDiscount <= 0) {
+        return {
+          voucher,
+          eligible: false,
+          missing,
+          discount: 0,
+          appliedVoucher: null,
+          status: `Cần thêm ${formatPrice(missing)} tiền món để dùng mã`
+        };
+      }
+
+      let discount = 0;
+      if (voucher.type === 'percent') {
+        discount = Math.min(Math.round(baseTotals.subtotal * voucher.value), voucher.maxDiscount || Infinity);
+      } else if (voucher.type === 'fixed') {
+        discount = voucher.value;
+      } else if (voucher.type === 'shipping') {
+        discount = Math.min(baseTotals.deliveryFee, voucher.maxDiscount || baseTotals.deliveryFee);
+      }
+
+      discount = Math.max(0, Math.min(discount, baseTotals.beforeDiscount));
+      return {
+        voucher,
+        eligible: discount > 0,
+        missing: 0,
+        discount,
+        appliedVoucher: voucher,
+        status: discount > 0 ? `Áp được · tiết kiệm ${formatPrice(discount)}` : 'Mã chưa tạo ra giảm giá cho đơn hiện tại'
+      };
+    }
+
+    function getBestVoucher(baseTotals) {
+      return vouchers
+        .filter(voucher => voucher.type !== 'auto')
+        .map(voucher => getVoucherPreview(voucher, baseTotals))
+        .reduce((best, current) => {
+          if (current.discount > best.discount) return current;
+          if (current.discount === best.discount && current.appliedVoucher && best.appliedVoucher) {
+            return (current.appliedVoucher.minOrder || 0) < (best.appliedVoucher.minOrder || 0) ? current : best;
+          }
+          return best;
+        }, { discount: 0, appliedVoucher: null, eligible: false, status: 'Chưa có mã nào đủ điều kiện' });
+    }
+
+    function resolveVoucher(baseTotals) {
+      const selected = getVoucherById(state.selectedVoucherId);
+      if (selected.type === 'auto') {
+        const best = getBestVoucher(baseTotals);
+        return {
+          selectedVoucher: selected,
+          appliedVoucher: best.appliedVoucher,
+          discount: best.discount,
+          status: best.status
+        };
+      }
+
+      const preview = getVoucherPreview(selected, baseTotals);
+      return {
+        selectedVoucher: selected,
+        appliedVoucher: preview.eligible ? selected : null,
+        discount: preview.discount,
+        status: preview.status
+      };
+    }
+
+    function calculateTotals(items) {
+      const baseTotals = calculateBaseTotals(items);
+      const voucherResult = resolveVoucher(baseTotals);
+      const total = Math.max(0, baseTotals.beforeDiscount - voucherResult.discount);
+      return {
+        ...baseTotals,
+        voucherDiscount: voucherResult.discount,
+        voucherName: voucherResult.appliedVoucher ? voucherResult.appliedVoucher.title : 'Không áp dụng',
+        selectedVoucherName: voucherResult.selectedVoucher ? voucherResult.selectedVoucher.title : 'Không áp dụng',
+        voucherStatus: voucherResult.status,
+        total
+      };
+    }
+
+    function applyTheme(theme) {
+      const coupang = theme === 'coupang';
+      document.body.classList.toggle('theme-coupang', coupang);
+      els.skinLabel.textContent = coupang ? 'Giao diện hiện tại: Xanh dương' : 'Giao diện hiện tại: Mint';
+      els.themeBaeminBtn.style.opacity = coupang ? '0.65' : '1';
+      els.themeCoupangBtn.style.opacity = coupang ? '1' : '0.65';
+      els.themeBaeminBtn.style.fontWeight = coupang ? '700' : '900';
+      els.themeCoupangBtn.style.fontWeight = coupang ? '900' : '700';
+    }
+
+    function showPage(pageName) {
+      els.orderPage.classList.toggle('active', pageName === 'order');
+      els.trackingPage.classList.toggle('active', pageName === 'tracking');
+    }
+
+    function clearTimers(listName) {
+      state[listName].forEach(id => clearTimeout(id));
+      state[listName] = [];
+    }
+
+    function resetProgress() {
+      els.steps.forEach(step => step.classList.remove('done', 'active'));
+      els.progressBox.classList.remove('active');
+      els.receiptBox.classList.remove('show');
+      clearTimers('currentTimers');
+    }
+
+    function resetTrackingView() {
+      clearTimers('trackingTimers');
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      state.selectedDriverRating = 5;
+      state.selectedFoodRating = 5;
+      state.selectedTip = 0;
+      els.etaMinutes.textContent = '12 phút';
+      els.etaText.textContent = 'Tài xế sắp xuất phát và đang hướng đến bạn.';
+      els.trackingStatusBadge.textContent = 'Đang giao';
+      els.trackingBottomStatus.textContent = 'Tài xế đang giao';
+      els.trackingActiveText.textContent = 'Tài xế đang di chuyển đến vị trí của bạn.';
+      els.trackingFinalText.textContent = 'Tài xế sắp đến nơi trong ít phút nữa.';
+      els.riderLabel.textContent = 'Tài xế đang giao';
+      els.homeLabel.textContent = 'Địa chỉ giao hàng';
+      els.trackingActiveStep.classList.add('active');
+      els.trackingActiveStep.classList.remove('done');
+      els.trackingFinalStep.classList.remove('active', 'done');
+      els.mapBike.style.left = '48%';
+      els.mapBike.style.top = '44%';
+      els.driverCallCard.classList.remove('show', 'answered');
+      els.callStateLabel.textContent = 'Cuộc gọi đến';
+      els.callTranscript.textContent = 'Bạn ơi bạn xuống lấy đồ ăn giúp mình với! Mình để ở sảnh hay là để đâu được ạ?';
+      els.callActionLabel.textContent = 'Bấm để nghe máy';
+      els.ratingCard.classList.remove('show');
+      els.driverReview.value = '';
+      els.foodReview.value = '';
+      els.ratingResult.classList.remove('show');
+      els.ratingResult.textContent = '';
+      updateAllStars();
+      updateTipButtons();
+    }
+
+    function renderRestaurants(keyword = '') {
+      const q = keyword.trim().toLowerCase();
+      const filtered = restaurants.filter(restaurant => {
+        const haystack = [
+          restaurant.name,
+          restaurant.category,
+          ...restaurant.menus.map(menu => `${menu.name} ${menu.desc}`)
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (!filtered.length) {
+        els.restaurantGrid.innerHTML = '<div class="empty">Không tìm thấy kết quả.<br>Hãy thử từ khóa khác.</div>';
+        return;
+      }
+
+      els.restaurantGrid.innerHTML = filtered.map(restaurant => `
+        <article class="restaurant">
+          <div class="thumb">${restaurant.emoji}</div>
+          <div class="restaurant-body">
+            <div class="restaurant-top">
+              <h3 class="restaurant-name">${restaurant.name}</h3>
+              <div class="badge">${restaurant.category}</div>
+            </div>
+            <div class="meta">
+              <span>⭐ ${restaurant.rating}</span>
+              <span>⏱ ${restaurant.time}</span>
+              <span>🚚 ${formatPrice(restaurant.fee)}</span>
+            </div>
+            <div class="menu-list">
+              ${restaurant.menus.map(menu => {
+                const currentQty = getMenuQty(menu.id);
+                return `
+                  <div class="menu-item">
+                    <div>
+                      <div class="menu-name">${menu.name}</div>
+                      <div class="menu-desc">${menu.desc}</div>
+                    </div>
+                    <div class="menu-right">
+                      <div class="price">${formatPrice(menu.price)}</div>
+                      <div class="menu-qty-control">
+                        <button class="menu-qty-btn" type="button" onclick="adjustMenuQty(${restaurant.id}, '${menu.id}', -1)" ${currentQty <= 0 ? 'disabled' : ''}>−</button>
+                        <select class="qty-select" aria-label="Số lượng ${menu.name}" onchange="setMenuQty(${restaurant.id}, '${menu.id}', this.value)">
+                          ${qtyOptions(currentQty)}
+                        </select>
+                        <button class="menu-qty-btn" type="button" onclick="adjustMenuQty(${restaurant.id}, '${menu.id}', 1)" ${currentQty >= 99 ? 'disabled' : ''}>＋</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function renderVouchers() {
+      if (!els.voucherGrid) return;
+      const baseTotals = calculateBaseTotals(state.cart);
+      const selectedId = state.selectedVoucherId;
+      els.voucherGrid.innerHTML = vouchers.map(voucher => {
+        const preview = getVoucherPreview(voucher, baseTotals);
+        const isAuto = voucher.type === 'auto';
+        const isActive = voucher.id === selectedId;
+        const isLocked = !isAuto && !preview.eligible;
+        const tag = isAuto ? 'TỐI ƯU' : (preview.eligible ? 'DÙNG ĐƯỢC' : 'CHƯA ĐỦ');
+        return `
+          <button class="voucher-card ${isActive ? 'active' : ''} ${isLocked ? 'locked' : ''}" type="button" data-voucher-id="${voucher.id}">
+            <div class="voucher-top">
+              <div>
+                <div class="voucher-title">${voucher.title}</div>
+                <div class="voucher-desc">${voucher.desc}</div>
+              </div>
+              <div class="voucher-tag">${tag}</div>
+            </div>
+            <div class="voucher-status ${preview.eligible || isAuto ? 'ready' : 'locked'}">${preview.status}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateVoucherSummary(totals) {
+      if (!els.voucherSummary) return;
+      const discountText = totals.voucherDiscount > 0 ? `-${formatPrice(totals.voucherDiscount)}` : '-0đ';
+      const voucherText = totals.voucherDiscount > 0 ? totals.voucherName : totals.selectedVoucherName;
+      els.voucherLabel.textContent = totals.voucherDiscount > 0 ? `Voucher · ${totals.voucherName}` : 'Voucher';
+      els.voucherDiscount.textContent = discountText;
+      els.voucherSavingNote.textContent = totals.voucherDiscount > 0
+        ? `Đã áp ${totals.voucherName}. Tổng trước ưu đãi ${formatPrice(totals.beforeDiscount)}, còn ${formatPrice(totals.total)}.`
+        : 'Chọn thêm món để mở khóa voucher. Chế độ tự động sẽ lấy mã giúp tổng thanh toán thấp nhất.';
+      els.voucherSummary.textContent = totals.voucherDiscount > 0
+        ? `Đang áp: ${voucherText} · Tiết kiệm ${formatPrice(totals.voucherDiscount)}.`
+        : totals.voucherStatus;
+    }
+
+    function selectVoucher(voucherId) {
+      const voucher = getVoucherById(voucherId);
+      if (!voucher) return;
+      state.selectedVoucherId = voucher.id;
+      renderCart();
+    }
+
+    function setMenuQty(restaurantId, menuId, qty) {
+      const restaurant = restaurants.find(item => item.id === restaurantId);
+      if (!restaurant) return;
+      const menu = restaurant.menus.find(item => item.id === menuId);
+      if (!menu) return;
+
+      const nextQty = clampQty(qty);
+      const existing = getCartItem(menuId);
+
+      if (nextQty === 0) {
+        state.cart = state.cart.filter(entry => entry.menuId !== menuId);
+      } else if (existing) {
+        existing.qty = nextQty;
+      } else {
+        state.cart.push({
+          restaurantId,
+          menuId,
+          restaurantName: restaurant.name,
+          name: menu.name,
+          price: menu.price,
+          fee: restaurant.fee,
+          qty: nextQty
+        });
+      }
+
+      renderCart();
+      renderRestaurants(els.searchInput.value);
+    }
+
+    function adjustMenuQty(restaurantId, menuId, delta) {
+      setMenuQty(restaurantId, menuId, getMenuQty(menuId) + delta);
+    }
+
+    function addToCart(restaurantId, menuId) {
+      adjustMenuQty(restaurantId, menuId, 1);
+    }
+
+    function changeQty(menuId, delta) {
+      const item = getCartItem(menuId);
+      if (!item) return;
+      setMenuQty(item.restaurantId, menuId, item.qty + delta);
+    }
+
+    function renderCart() {
+      if (!state.cart.length) {
+        els.cartList.innerHTML = '<div class="empty">Giỏ hàng chưa có món nào.<br>Hãy thêm món ở phía trên.</div>';
+      } else {
+        els.cartList.innerHTML = state.cart.map(item => `
+          <div class="cart-item">
+            <div>
+              <h4>${item.name}</h4>
+              <div class="cart-meta">${item.restaurantName}</div>
+              <div class="qty-wrap">
+                <button class="qty-btn" type="button" onclick="changeQty('${item.menuId}', -1)">−</button>
+                <strong>${item.qty}</strong>
+                <button class="qty-btn" type="button" onclick="changeQty('${item.menuId}', 1)">＋</button>
+              </div>
+            </div>
+            <div class="price">${formatPrice(item.price * item.qty)}</div>
+          </div>
+        `).join('');
+      }
+
+      const totals = calculateTotals(state.cart);
+      els.subtotal.textContent = formatPrice(totals.subtotal);
+      els.deliveryFee.textContent = formatPrice(totals.deliveryFee);
+      els.serviceFee.textContent = formatPrice(totals.serviceFee);
+      els.totalPrice.textContent = formatPrice(totals.total);
+      els.bottomTotalPrice.textContent = formatPrice(totals.total);
+      renderVouchers();
+      updateVoucherSummary(totals);
+    }
+
+
+    function updateStars(row, selectedRating) {
+      row.querySelectorAll('.star-btn').forEach(button => {
+        const rating = Number(button.dataset.rating);
+        button.classList.toggle('active', rating <= selectedRating);
+      });
+    }
+
+    function updateAllStars() {
+      updateStars(els.starsRowDriver, state.selectedDriverRating);
+      updateStars(els.starsRowFood, state.selectedFoodRating);
+    }
+
+    function updateTipButtons() {
+      els.tipGrid.querySelectorAll('.tip-btn').forEach(button => {
+        const tip = Number(button.dataset.tip);
+        button.classList.toggle('active', tip === state.selectedTip);
+      });
+    }
+
+    function speakDriverMessage() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance('Bạn ơi bạn xuống lấy đồ ăn giúp mình với! Mình để ở sảnh hay là để đâu được ạ?');
+      utterance.lang = 'vi-VN';
+      utterance.rate = 0.92;
+      utterance.pitch = 1.04;
+      utterance.volume = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function startDriverCallDemo() {
+      els.driverCallCard.classList.add('show');
+      els.driverCallCard.classList.remove('answered');
+      els.ratingCard.classList.remove('show');
+      els.callStateLabel.textContent = 'Cuộc gọi đến';
+      els.callActionLabel.textContent = 'Bấm để nghe máy';
+      els.callTranscript.textContent = 'Bạn ơi bạn xuống lấy đồ ăn giúp mình với! Mình để ở sảnh hay là để đâu được ạ?';
+    }
+
+    function answerDriverCall() {
+      els.driverCallCard.classList.add('answered');
+      els.callStateLabel.textContent = 'Đang nghe máy';
+      els.callActionLabel.textContent = 'Bấm để tắt máy';
+      els.trackingBottomStatus.textContent = 'Đang nghe cuộc gọi';
+      speakDriverMessage();
+    }
+
+    function finishDriverCall() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      els.driverCallCard.classList.remove('show', 'answered');
+      els.ratingCard.classList.add('show');
+      els.trackingStatusBadge.textContent = 'Đã giao xong';
+      els.trackingBottomStatus.textContent = 'Chờ đánh giá';
+      els.etaText.textContent = 'Đơn demo đã hoàn tất. Bạn có thể đánh giá tài xế, tip và nhận xét món ăn.';
+      els.ratingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function startTrackingDemo(orderData) {
+      resetTrackingView();
+      els.trackingCustomerName.textContent = orderData.customerName;
+      els.trackingAddress.textContent = orderData.address;
+      els.trackingPayment.textContent = orderData.payment;
+      els.trackingVoucher.textContent = orderData.voucherDiscount > 0 ? `${orderData.voucherName} · -${formatPrice(orderData.voucherDiscount)}` : 'Không áp dụng';
+      els.trackingTotal.textContent = formatPrice(orderData.total);
+      els.homeLabel.textContent = `${orderData.customerName}`;
+      showPage('tracking');
+
+      state.trackingTimers.push(setTimeout(() => {
+        els.etaMinutes.textContent = '7 phút';
+        els.etaText.textContent = 'Tài xế đã qua đường lớn và đang đến gần bạn.';
+        els.trackingStatusBadge.textContent = 'Đang ở gần';
+        els.trackingBottomStatus.textContent = 'Sắp đến nơi';
+        els.trackingActiveText.textContent = 'Tài xế đã đến gần vị trí của bạn.';
+        els.riderLabel.textContent = 'Đã đến gần';
+        els.mapBike.style.left = '66%';
+        els.mapBike.style.top = '58%';
+      }, 2200));
+
+      state.trackingTimers.push(setTimeout(() => {
+        els.etaMinutes.textContent = '2 phút';
+        els.etaText.textContent = 'Tài xế gần đến nơi rồi. Bạn đợi thêm một chút nhé.';
+        els.trackingStatusBadge.textContent = 'Gần đến';
+        els.trackingBottomStatus.textContent = 'Còn khoảng 2 phút';
+        els.trackingActiveText.textContent = 'Tài xế gần đến trước tòa nhà.';
+        els.riderLabel.textContent = 'Gần đến';
+        els.mapBike.style.left = '78%';
+        els.mapBike.style.top = '72%';
+      }, 4300));
+
+      state.trackingTimers.push(setTimeout(() => {
+        els.trackingActiveStep.classList.remove('active');
+        els.trackingActiveStep.classList.add('done');
+        els.trackingFinalStep.classList.add('active');
+        els.etaMinutes.textContent = 'Đã đến';
+        els.etaText.textContent = 'Tài xế đã đến nơi và đang gọi bạn xuống nhận hàng.';
+        els.trackingStatusBadge.textContent = 'Tài xế đang gọi';
+        els.trackingBottomStatus.textContent = 'Có cuộc gọi đến';
+        els.trackingFinalText.textContent = 'Tài xế đã đến vị trí của bạn và đang gọi xuống nhận hàng.';
+        els.riderLabel.textContent = 'Đang gọi bạn';
+        els.mapBike.style.left = '84%';
+        els.mapBike.style.top = '76%';
+        startDriverCallDemo();
+      }, 6400));
+    }
+
+    function simulateOrder() {
+      if (!state.cart.length) {
+        alert('Giỏ hàng đang trống. Hãy thêm món trước nhé.');
+        return;
+      }
+
+      const customerName = els.customerName.value.trim() || 'Người đặt';
+      const address = els.address.value.trim() || 'Chưa nhập địa chỉ';
+      const phone = els.phone.value.trim() || 'Chưa nhập số điện thoại';
+      const requestText = els.requestText.value.trim() || 'Không có';
+      const totals = calculateTotals(state.cart);
+
+      resetProgress();
+      els.progressBox.classList.add('active');
+      els.receiptBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      const stages = [
+        { el: els.steps[0], delay: 200, donePrev: null },
+        { el: els.steps[1], delay: 1200, donePrev: els.steps[0] },
+        { el: els.steps[2], delay: 2300, donePrev: els.steps[1] },
+        { el: els.steps[3], delay: 3400, donePrev: els.steps[2] }
+      ];
+
+      stages.forEach(stage => {
+        const timerId = setTimeout(() => {
+          if (stage.donePrev) {
+            stage.donePrev.classList.remove('active');
+            stage.donePrev.classList.add('done');
+          }
+          stage.el.classList.add('active');
+        }, stage.delay);
+        state.currentTimers.push(timerId);
+      });
+
+      const finishId = setTimeout(() => {
+        els.steps[3].classList.remove('active');
+        els.steps[3].classList.add('done');
+        els.receiptText.innerHTML = `
+          <div><strong>Người đặt:</strong> ${customerName}</div>
+          <div><strong>Số điện thoại:</strong> ${phone}</div>
+          <div><strong>Địa chỉ:</strong> ${address}</div>
+          <div><strong>Phương thức thanh toán:</strong> ${state.selectedPayment}</div>
+          <div><strong>Voucher:</strong> ${totals.voucherDiscount > 0 ? `${totals.voucherName} · -${formatPrice(totals.voucherDiscount)}` : 'Không áp dụng'}</div>
+          <div><strong>Ghi chú:</strong> ${requestText}</div>
+          <div style="margin-top: 10px;"><strong>Số tiền dự kiến:</strong> ${formatPrice(totals.total)}</div>
+        `;
+        els.receiptBox.classList.add('show');
+
+        const transitionId = setTimeout(() => {
+          startTrackingDemo({
+            customerName,
+            address,
+            payment: state.selectedPayment,
+            voucherName: totals.voucherName,
+            voucherDiscount: totals.voucherDiscount,
+            total: totals.total
+          });
+        }, 1200);
+        state.currentTimers.push(transitionId);
+      }, 4600);
+
+      state.currentTimers.push(finishId);
+    }
+
+    function resetAll() {
+      els.searchInput.value = '';
+      els.customerName.value = '';
+      els.phone.value = '';
+      els.address.value = '';
+      els.requestText.value = '';
+      state.cart = [];
+      state.selectedPayment = 'Thẻ';
+      state.selectedVoucherId = 'auto';
+      document.querySelectorAll('.payment-option').forEach((el, idx) => {
+        el.classList.toggle('active', idx === 0);
+      });
+      resetProgress();
+      resetTrackingView();
+      showPage('order');
+      renderRestaurants();
+      renderCart();
+    }
+
+    function bindEvents() {
+      els.searchInput.addEventListener('input', event => {
+        renderRestaurants(event.target.value);
+      });
+
+      els.resetBtn.addEventListener('click', resetAll);
+
+      els.voucherGrid.addEventListener('click', event => {
+        const card = event.target.closest('.voucher-card');
+        if (!card) return;
+        selectVoucher(card.dataset.voucherId);
+      });
+
+      els.paymentRow.addEventListener('click', event => {
+        const option = event.target.closest('.payment-option');
+        if (!option) return;
+        document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('active'));
+        option.classList.add('active');
+        state.selectedPayment = option.dataset.payment;
+      });
+
+      els.orderBtn.addEventListener('click', simulateOrder);
+      els.backToOrderBtn.addEventListener('click', () => {
+        resetTrackingView();
+        showPage('order');
+      });
+      els.restartDemoBtn.addEventListener('click', () => {
+        resetAll();
+      });
+      els.themeBaeminBtn.addEventListener('click', () => applyTheme('baemin'));
+      els.themeCoupangBtn.addEventListener('click', () => applyTheme('coupang'));
+
+      els.acceptCallBtn.addEventListener('click', answerDriverCall);
+      els.endCallBtn.addEventListener('click', finishDriverCall);
+
+      els.starsRowDriver.addEventListener('click', event => {
+        const button = event.target.closest('.star-btn');
+        if (!button) return;
+        state.selectedDriverRating = Number(button.dataset.rating);
+        updateAllStars();
+      });
+
+      els.starsRowFood.addEventListener('click', event => {
+        const button = event.target.closest('.star-btn');
+        if (!button) return;
+        state.selectedFoodRating = Number(button.dataset.rating);
+        updateAllStars();
+      });
+
+      els.tipGrid.addEventListener('click', event => {
+        const button = event.target.closest('.tip-btn');
+        if (!button) return;
+        state.selectedTip = Number(button.dataset.tip);
+        updateTipButtons();
+      });
+
+      els.submitRatingBtn.addEventListener('click', () => {
+        const tipText = state.selectedTip > 0 ? formatPrice(state.selectedTip) : 'không tip';
+        const driverReview = els.driverReview.value.trim() || 'Chưa có nhận xét tài xế';
+        const foodReview = els.foodReview.value.trim() || 'Chưa có nhận xét món ăn';
+        els.ratingResult.innerHTML = `
+          <div><strong>Tài xế:</strong> ${state.selectedDriverRating} sao · ${tipText}</div>
+          <div><strong>Nhận xét tài xế:</strong> ${driverReview}</div>
+          <div style="margin-top:6px;"><strong>Món ăn:</strong> ${state.selectedFoodRating} sao</div>
+          <div><strong>Nhận xét món ăn:</strong> ${foodReview}</div>
+          <div style="margin-top:8px;">Đây là xác nhận demo, không phát sinh giao dịch thật.</div>
+        `;
+        els.ratingResult.classList.add('show');
+        els.trackingBottomStatus.textContent = 'Đã đánh giá';
+      });
+    }
+
+    function runSelfTests() {
+      const totalsEmpty = calculateTotals([]);
+      console.assert(totalsEmpty.total === 0, 'Giỏ hàng trống phải có tổng tiền là 0.');
+      console.assert(totalsEmpty.deliveryFee === 0, 'Giỏ hàng trống phải có phí giao hàng là 0.');
+
+      const totalsSingle = calculateTotals([
+        { price: 10000, qty: 2, fee: 3000 },
+        { price: 5000, qty: 1, fee: 2000 }
+      ]);
+      console.assert(totalsSingle.subtotal === 25000, 'Tính tạm tính chưa đúng.');
+      console.assert(totalsSingle.deliveryFee === 3000, 'Phí giao hàng phải lấy mức cao nhất.');
+      console.assert(totalsSingle.serviceFee === 750, 'Phí dịch vụ 3% chưa đúng.');
+      console.assert(totalsSingle.total === 28750, 'Tính tổng tiền chưa đúng.');
+
+      const previousVoucher = state.selectedVoucherId;
+      state.selectedVoucherId = 'SAVE20_1M';
+      const totalsVoucher = calculateTotals([{ price: 1000000, qty: 1, fee: 25000 }]);
+      console.assert(totalsVoucher.voucherDiscount === 100000, 'Voucher 20% tối đa 100k chưa đúng.');
+      state.selectedVoucherId = previousVoucher;
+
+      console.assert(formatPrice(12345) === '12.345đ', 'Định dạng giá chưa đúng.');
+    }
+
+    window.addToCart = addToCart;
+    window.changeQty = changeQty;
+    window.setMenuQty = setMenuQty;
+    window.adjustMenuQty = adjustMenuQty;
+    window.selectVoucher = selectVoucher;
+
+    applyTheme('baemin');
+    bindEvents();
+    resetTrackingView();
+    showPage('order');
+    renderRestaurants();
+    renderCart();
+    runSelfTests();
+  </script>
+</body>
+</html>
