@@ -118,6 +118,50 @@
         </div>
     </div>
 
+    <!-- Modal Xem trước tệp (File Preview Modal) -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+        <div class="animate-modal-in bg-white border border-slate-200 rounded-2xl shadow-elevated w-full max-w-5xl h-[86vh] flex flex-col overflow-hidden">
+            <!-- Header của Modal -->
+            <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/80 shrink-0">
+                <div class="min-w-0 flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center shrink-0">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="preview-modal-title" class="text-sm font-semibold text-slate-900 truncate">Xem trước tệp</h3>
+                        <p id="preview-modal-meta" class="text-[11px] font-mono text-slate-500 truncate">—</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="preview-open-external" href="#" target="_blank" rel="noopener noreferrer"
+                        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Mở trên Drive</span>
+                    </a>
+                    <button id="preview-close-btn" type="button" aria-label="Đóng xem trước"
+                        class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-500 flex items-center justify-center transition-colors">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vùng hiển thị Iframe -->
+            <div class="relative flex-1 bg-slate-100">
+                <div id="preview-loading" class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50/90 z-10">
+                    <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-600 rounded-full animate-spin"></div>
+                    <p class="text-xs text-slate-500">Đang tải bản xem trước từ Google Drive...</p>
+                </div>
+                <iframe id="preview-iframe" title="Xem trước tệp Google Drive" class="w-full h-full border-0" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-4 sm:px-5 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+                <span class="truncate">Mẹo: Nếu tệp riêng tư không hiển thị, hãy nhấn <strong>Mở trên Drive</strong> ở góc trên.</span>
+                <span class="hidden sm:inline text-slate-400 shrink-0">Nhấn Esc để đóng</span>
+            </div>
+        </div>
+    </div>
+
     <!-- Header / Navigation (Sticky SaaS Header) -->
     <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -535,12 +579,44 @@
             confirmTitle: document.getElementById('confirm-title'),
             confirmMessage: document.getElementById('confirm-message'),
             confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
-            confirmOkBtn: document.getElementById('confirm-ok-btn')
+            confirmOkBtn: document.getElementById('confirm-ok-btn'),
+            previewModal: document.getElementById('preview-modal'),
+            previewModalTitle: document.getElementById('preview-modal-title'),
+            previewModalMeta: document.getElementById('preview-modal-meta'),
+            previewOpenExternal: document.getElementById('preview-open-external'),
+            previewCloseBtn: document.getElementById('preview-close-btn'),
+            previewLoading: document.getElementById('preview-loading'),
+            previewIframe: document.getElementById('preview-iframe')
         };
 
         // ============================================================
         // HÀM TIỆN ÍCH (UI, MODAL, TOAST, LOG, FORMAT)
         // ============================================================
+        function openPreviewModal(idx) {
+            const file = state.files[idx];
+            if (!file) return;
+
+            const sizeLabel = file.size > 0 ? formatBytes(file.size) : (file.exportInfo ? file.exportInfo.label : 'Không rõ dung lượng');
+            el.previewModalTitle.textContent = file.name;
+            el.previewModalMeta.textContent = `${file.fullPath} · ${sizeLabel}`;
+            el.previewOpenExternal.href = `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/view`;
+
+            el.previewLoading.classList.remove('hidden');
+            el.previewModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // Sử dụng URL preview chính thức của Google Drive
+            el.previewIframe.src = `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview`;
+            lucide.createIcons({ nodes: [el.previewModal] });
+        }
+
+        function closePreviewModal() {
+            el.previewModal.classList.add('hidden');
+            el.previewIframe.src = 'about:blank';
+            el.previewLoading.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
         function openConfirmModal(title, message, onConfirm, okLabel = 'Xác nhận') {
             el.confirmTitle.textContent = title;
             el.confirmMessage.textContent = message;
@@ -749,132 +825,127 @@
                     'Xóa log'
                 );
             });
+
+            // Sự kiện đóng Preview Modal
+            el.previewCloseBtn.addEventListener('click', closePreviewModal);
+            el.previewModal.addEventListener('click', (e) => {
+                if (e.target === el.previewModal) closePreviewModal();
+            });
+            el.previewIframe.addEventListener('load', () => {
+                if (el.previewIframe.src !== 'about:blank') {
+                    el.previewLoading.classList.add('hidden');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !el.previewModal.classList.contains('hidden')) {
+                    closePreviewModal();
+                }
+            });
         }
 
+        // ============================================================
+        // XÁC THỰC (API KEY / OAUTH 2.0) & GỌI GOOGLE DRIVE API
+        // ============================================================
         function switchAuthMode(mode) {
             state.authMode = mode;
-            const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white text-slate-900 shadow-sm';
-            const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
-
-            if (mode === 'apikey') {
-                el.tabApiKey.className = activeClass;
-                el.tabApiKey.setAttribute('aria-selected', 'true');
-                el.tabOAuth.className = inactiveClass;
-                el.tabOAuth.setAttribute('aria-selected', 'false');
-                el.panelApiKey.classList.remove('hidden');
-                el.panelOAuth.classList.add('hidden');
-            } else {
-                el.tabOAuth.className = activeClass;
-                el.tabOAuth.setAttribute('aria-selected', 'true');
-                el.tabApiKey.className = inactiveClass;
-                el.tabApiKey.setAttribute('aria-selected', 'false');
-                el.panelOAuth.classList.remove('hidden');
-                el.panelApiKey.classList.add('hidden');
-            }
+            const isApi = mode === 'apikey';
+            el.tabApiKey.setAttribute('aria-selected', String(isApi));
+            el.tabOAuth.setAttribute('aria-selected', String(!isApi));
+            el.tabApiKey.className = isApi
+                ? 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white text-slate-900 shadow-sm'
+                : 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+            el.tabOAuth.className = !isApi
+                ? 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white text-slate-900 shadow-sm'
+                : 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+            el.panelApiKey.classList.toggle('hidden', !isApi);
+            el.panelOAuth.classList.toggle('hidden', isApi);
         }
 
-        // ============================================================
-        // XÁC THỰC GOOGLE OAUTH 2.0 (GOOGLE IDENTITY SERVICES)
-        // ============================================================
         function handleOAuthLogin() {
             const clientId = el.clientIdInput.value.trim();
             if (!clientId) {
-                showToast('Vui lòng nhập Google OAuth 2.0 Client ID trước.', 'warning');
-                el.clientIdInput.focus();
+                showToast('Vui lòng nhập Google OAuth 2.0 Client ID.', 'warning');
                 return;
             }
             if (!window.google || !google.accounts || !google.accounts.oauth2) {
-                showToast('Thư viện Google Identity Services chưa tải xong. Vui lòng thử lại sau giây lát.', 'error');
+                showToast('Thư viện Google Identity Services chưa tải xong. Vui lòng thử lại.', 'error');
                 return;
             }
-            localStorage.setItem('gdrive_client_id', clientId);
-
             state.tokenClient = google.accounts.oauth2.initTokenClient({
                 client_id: clientId,
                 scope: 'https://www.googleapis.com/auth/drive.readonly',
-                callback: (tokenResponse) => {
-                    if (tokenResponse.error) {
-                        showToast(`Lỗi đăng nhập Google: ${tokenResponse.error}`, 'error');
-                        logMessage(`OAuth thất bại: ${tokenResponse.error}`, 'error');
+                callback: (resp) => {
+                    if (resp.error) {
+                        showToast(`Lỗi đăng nhập OAuth: ${resp.error}`, 'error');
                         return;
                     }
-                    state.oauthToken = tokenResponse.access_token;
+                    state.oauthToken = resp.access_token;
                     el.oauthStatus.classList.remove('hidden');
                     el.oauthStatus.classList.add('flex');
-                    el.oauthBtnText.textContent = 'Đã kết nối';
-                    showToast('Đăng nhập Google thành công!', 'success');
+                    el.oauthBtnText.textContent = 'Đã đăng nhập';
+                    showToast('Xác thực OAuth 2.0 thành công!', 'success');
                     logMessage('Đã lấy Access Token OAuth 2.0 thành công.', 'success');
                 }
             });
-            state.tokenClient.requestAccessToken();
+            state.tokenClient.requestAccessToken({ prompt: 'consent' });
         }
 
-        // ============================================================
-        // GỌI GOOGLE DRIVE API V3
-        // ============================================================
-        async function driveFetch(url, options = {}) {
+        async function driveFetch(rawUrl, options = {}) {
+            const url = new URL(rawUrl);
             const headers = new Headers(options.headers || {});
-            const parsedUrl = new URL(url);
 
             if (state.authMode === 'oauth') {
-                if (!state.oauthToken) throw new Error('Chưa đăng nhập OAuth 2.0.');
+                if (!state.oauthToken) {
+                    throw new Error('Bạn chưa đăng nhập Google OAuth 2.0.');
+                }
                 headers.set('Authorization', `Bearer ${state.oauthToken}`);
             } else {
+                const key = (typeof GOOGLE_API_KEY === 'string' ? GOOGLE_API_KEY : '').trim();
                 if (!isApiKeyConfigured()) {
                     throw new Error('Chưa cấu hình GOOGLE_API_KEY hợp lệ trong file index.html.');
                 }
-                parsedUrl.searchParams.set('key', GOOGLE_API_KEY.trim());
+                url.searchParams.set('key', key);
             }
 
-            // Hỗ trợ cả Shared Drive (bộ nhớ dùng chung)
-            if (!parsedUrl.searchParams.has('supportsAllDrives')) {
-                parsedUrl.searchParams.set('supportsAllDrives', 'true');
-            }
-
-            const res = await fetch(parsedUrl.toString(), { ...options, headers });
+            const res = await fetch(url.toString(), { ...options, headers });
             if (!res.ok) {
-                let detail = `HTTP ${res.status}`;
+                let detail = '';
                 let reason = '';
                 try {
                     const errJson = await res.json();
-                    detail = errJson?.error?.message || detail;
+                    detail = errJson?.error?.message || '';
                     reason = errJson?.error?.errors?.[0]?.reason || '';
                 } catch (_) {}
 
-                if (res.status === 400 && (detail.toLowerCase().includes('api key') || reason === 'keyInvalid')) {
+                if (res.status === 400 && (reason === 'keyInvalid' || detail.toLowerCase().includes('api key not valid'))) {
                     throw new Error(`API Key không hợp lệ (400): ${detail}. Hãy kiểm tra lại mã GOOGLE_API_KEY trong code.`);
                 }
-                if (res.status === 403) {
-                    if (reason === 'accessNotConfigured' || detail.toLowerCase().includes('has not been used')) {
-                        throw new Error('Project Google Cloud của bạn chưa bật "Google Drive API". Hãy vào APIs & Services → Library để Enable.');
-                    }
-                    if (reason === 'ipRefererBlocked' || detail.toLowerCase().includes('referer')) {
-                        throw new Error('API Key đang bị giới hạn HTTP referrer. Hãy vào Credentials trên Google Cloud và tạm đặt Application restrictions = None (khi dùng cá nhân).');
-                    }
-                    throw new Error(`Không có quyền truy cập hoặc vượt giới hạn API (403): ${detail}`);
+                if (res.status === 403 && detail.toLowerCase().includes('has not been used')) {
+                    throw new Error(`Chưa bật Google Drive API (403): Hãy vào Google Cloud Console để Enable Google Drive API.`);
                 }
                 if (res.status === 404) {
-                    throw new Error('Không tìm thấy thư mục/tệp (404). Hãy đảm bảo thư mục đã bật "Bất kỳ ai có đường liên kết đều có thể xem".');
+                    throw new Error(`Không tìm thấy thư mục/tệp (404). Hãy kiểm tra lại link hoặc quyền chia sẻ công khai.`);
                 }
-                throw new Error(detail);
+                throw new Error(`Google Drive API lỗi (${res.status}): ${detail || res.statusText}`);
             }
             return res;
         }
+
+        // ============================================================
+        // QUÉT ĐỆ QUY THƯ MỤC & RENDER DANH SÁCH
+        // ============================================================
+        const statusBadgeMap = {
+            pending: '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">Chờ</span>',
+            downloading: '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200/80 animate-pulse">Đang tải</span>',
+            done: '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">Xong</span>',
+            skipped: '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80">Bỏ qua</span>',
+            error: '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200/80">Lỗi</span>'
+        };
 
         async function handleScanFolder() {
             const folderId = extractFolderId(el.folderInput.value);
             if (!folderId) {
                 showToast('Đường dẫn hoặc Folder ID không hợp lệ.', 'warning');
-                el.folderInput.focus();
-                return;
-            }
-
-            if (state.authMode === 'apikey' && !isApiKeyConfigured()) {
-                showToast('Vui lòng mở file index.html và điền GOOGLE_API_KEY vào biến trong JavaScript.', 'warning');
-                return;
-            }
-            if (state.authMode === 'oauth' && !state.oauthToken) {
-                showToast('Vui lòng nhấn "Đăng nhập Google" để xác thực OAuth 2.0.', 'warning');
                 return;
             }
 
@@ -883,135 +954,129 @@
             state.totalFolders = 0;
             el.scanBtn.disabled = true;
             el.scanBtnText.textContent = 'Đang quét...';
-            el.scanIcon.classList.add('animate-spin');
-            el.emptyState.classList.add('hidden');
-            el.previewSection.classList.remove('hidden');
-            el.downloadSection.classList.remove('hidden');
-            el.fileListContainer.innerHTML = `
-                <div class="p-10 text-center space-y-2">
-                    <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
-                    <p class="text-xs text-slate-500">Đang quét cấu trúc thư mục từ Google Drive...</p>
-                </div>`;
-            logMessage(`Bắt đầu quét thư mục ID: ${folderId}`);
 
             try {
-                const rootMetaRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,mimeType`);
-                const rootMeta = await rootMetaRes.json();
-                state.rootFolderName = sanitizeName(rootMeta.name || 'GoogleDriveFolder');
-                el.rootFolderName.textContent = `Thư mục gốc: ${rootMeta.name} (${folderId})`;
-                logMessage(`Thư mục gốc: "${rootMeta.name}"`, 'success');
+                logMessage(`Đang đọc thông tin thư mục gốc (${folderId})...`);
+                const metaRes = await driveFetch(
+                    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType&supportsAllDrives=true`
+                );
+                const meta = await metaRes.json();
+
+                if (meta.mimeType !== 'application/vnd.google-apps.folder') {
+                    throw new Error('Đường dẫn này không phải là một thư mục Google Drive.');
+                }
+
+                state.rootFolderName = sanitizeName(meta.name);
+                el.rootFolderName.textContent = `Thư mục gốc: ${meta.name}`;
 
                 await scanFolderRecursive(folderId, []);
 
-                el.statFolders.textContent = state.totalFolders.toLocaleString('vi-VN');
-                el.statFiles.textContent = state.files.length.toLocaleString('vi-VN');
+                el.emptyState.classList.add('hidden');
+                el.previewSection.classList.remove('hidden');
+                el.downloadSection.classList.remove('hidden');
+                el.statFolders.textContent = state.totalFolders;
+                el.statFiles.textContent = state.files.length;
                 el.totalCount.textContent = state.files.length;
 
                 renderFileList();
                 updateSelectionStats();
 
-                if (state.files.length === 0) {
-                    showToast('Thư mục này trống hoặc không có tệp nào có thể tải.', 'warning');
-                    logMessage('Không tìm thấy tệp nào trong thư mục.', 'warning');
-                } else {
-                    showToast(`Quét hoàn tất: ${state.files.length} tệp trong ${state.totalFolders} thư mục con.`, 'success');
-                    logMessage(`Hoàn tất quét: ${state.files.length} tệp, ${state.totalFolders} thư mục con.`, 'success');
-                }
+                logMessage(`Quét hoàn tất: ${state.files.length} tệp trong ${state.totalFolders} thư mục con.`, 'success');
+                showToast(`Đã tìm thấy ${state.files.length} tệp!`, 'success');
             } catch (err) {
-                console.error(err);
-                showToast(err.message, 'error');
                 logMessage(`Lỗi khi quét: ${err.message}`, 'error');
-                el.fileListContainer.innerHTML = `<div class="p-8 text-center text-xs sm:text-sm text-rose-600">${escapeHtml(err.message)}</div>`;
+                showToast(err.message, 'error');
             } finally {
                 state.isScanning = false;
                 el.scanBtn.disabled = false;
                 el.scanBtnText.textContent = 'Quét thư mục';
-                el.scanIcon.classList.remove('animate-spin');
             }
         }
 
         async function scanFolderRecursive(folderId, pathParts) {
-            let pageToken = null;
+            let pageToken = '';
             do {
-                const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
-                let url = `https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=nextPageToken,files(id,name,mimeType,size)`;
+                const q = `'${folderId}' in parents and trashed = false`;
+                let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,size)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true`;
                 if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
 
                 const res = await driveFetch(url);
                 const data = await res.json();
-                const items = data.files || [];
 
-                for (const item of items) {
+                for (const item of (data.files || [])) {
                     const safeName = sanitizeName(item.name);
                     if (item.mimeType === 'application/vnd.google-apps.folder') {
                         state.totalFolders++;
-                        logMessage(`Đang quét thư mục con: /${[...pathParts, safeName].join('/')}`);
                         await scanFolderRecursive(item.id, [...pathParts, safeName]);
                     } else {
                         const exportInfo = GOOGLE_MIME_EXPORT_MAP[item.mimeType] || null;
-                        if (item.mimeType.startsWith('application/vnd.google-apps.') && !exportInfo) {
-                            logMessage(`Bỏ qua tệp không hỗ trợ xuất trực tiếp: ${item.name} (${item.mimeType})`, 'warning');
-                            continue;
-                        }
                         const finalName = exportInfo && !safeName.toLowerCase().endsWith(exportInfo.ext)
                             ? `${safeName}${exportInfo.ext}`
                             : safeName;
+                        const fullPath = pathParts.length > 0 ? `${pathParts.join('/')}/${finalName}` : finalName;
 
                         state.files.push({
                             id: item.id,
                             name: finalName,
                             mimeType: item.mimeType,
                             size: Number(item.size) || 0,
-                            pathParts: pathParts,
-                            fullPath: pathParts.length ? `${pathParts.join('/')}/${finalName}` : finalName,
+                            pathParts,
+                            fullPath,
+                            exportInfo,
                             selected: true,
                             status: 'pending',
-                            errorMsg: '',
-                            exportInfo
+                            errorMsg: ''
                         });
                     }
                 }
-                pageToken = data.nextPageToken || null;
+                pageToken = data.nextPageToken || '';
             } while (pageToken);
         }
 
-        // ============================================================
-        // HIỂN THỊ DANH SÁCH TỆP & CẬP NHẬT THỐNG KÊ
-        // ============================================================
+        function updateFileRowStatus(idx) {
+            const file = state.files[idx];
+            const statusEl = document.getElementById(`file-status-${idx}`);
+            if (statusEl && file) {
+                statusEl.innerHTML = statusBadgeMap[file.status] || statusBadgeMap.pending;
+                statusEl.title = file.errorMsg || '';
+            }
+        }
+
         function renderFileList() {
             const query = el.searchInput.value.trim().toLowerCase();
-            const filtered = state.files.filter(f => !query || f.fullPath.toLowerCase().includes(query));
+            const filtered = state.files
+                .map((file, idx) => ({ file, idx }))
+                .filter(({ file }) => !query || file.fullPath.toLowerCase().includes(query));
 
             if (filtered.length === 0) {
-                el.fileListContainer.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Không có tệp nào phù hợp với từ khóa lọc.</div>`;
+                el.fileListContainer.innerHTML = `
+                    <div class="p-8 text-center text-xs text-slate-500">
+                        Không tìm thấy tệp nào phù hợp với từ khóa lọc.
+                    </div>`;
                 return;
             }
 
-            const statusBadgeMap = {
-                pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">Chờ tải</span>',
-                downloading: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand-50 text-brand-700 animate-pulse">Đang tải...</span>',
-                done: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Hoàn tất</span>',
-                skipped: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Bỏ qua</span>',
-                error: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-100">Lỗi</span>'
-            };
-
-            const html = filtered.map((file) => {
-                const idx = state.files.indexOf(file);
-                const dirLabel = file.pathParts.length ? `/${file.pathParts.join('/')}/` : '/';
+            const html = filtered.map(({ file, idx }) => {
+                const dirLabel = file.pathParts.length > 0 ? file.pathParts.join(' / ') : '/';
                 const exportBadge = file.exportInfo
-                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(file.exportInfo.label)}</span>`
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(file.exportInfo.label)}</span>`
                     : '';
                 return `
                     <div class="px-4 sm:px-5 py-2.5 flex items-center gap-3 hover:bg-slate-50/80 transition-colors" id="file-row-${idx}">
                         <input type="checkbox" data-idx="${idx}" ${file.selected ? 'checked' : ''} ${state.isDownloading ? 'disabled' : ''}
                             class="file-checkbox w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 shrink-0 cursor-pointer">
-                        <div class="min-w-0 flex-1">
-                            <div class="text-xs sm:text-sm font-medium text-slate-800 truncate flex items-center">
-                                <span class="truncate">${escapeHtml(file.name)}</span>
+                        <button type="button" data-preview-idx="${idx}" title="Nhấn để xem trước tệp"
+                            class="file-preview-trigger min-w-0 flex-1 text-left group cursor-pointer focus:outline-none">
+                            <div class="text-xs sm:text-sm font-medium text-slate-800 group-hover:text-brand-600 transition-colors truncate flex items-center">
+                                <span class="truncate group-hover:underline">${escapeHtml(file.name)}</span>
                                 ${exportBadge}
                             </div>
                             <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${escapeHtml(dirLabel)}</div>
-                        </div>
+                        </button>
+                        <button type="button" data-preview-idx="${idx}" title="Xem trước tệp" aria-label="Xem trước ${escapeHtml(file.name)}"
+                            class="file-preview-trigger w-7 h-7 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 flex items-center justify-center transition-colors shrink-0">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        </button>
                         <div class="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:block">
                             ${file.size > 0 ? formatBytes(file.size) : (file.exportInfo ? 'Export' : '—')}
                         </div>
@@ -1023,6 +1088,7 @@
             }).join('');
 
             el.fileListContainer.innerHTML = html;
+            lucide.createIcons({ nodes: [el.fileListContainer] });
 
             document.querySelectorAll('.file-checkbox').forEach(cb => {
                 cb.addEventListener('change', (e) => {
@@ -1031,21 +1097,13 @@
                     updateSelectionStats();
                 });
             });
-        }
 
-        function updateFileRowStatus(idx) {
-            const badgeEl = document.getElementById(`file-status-${idx}`);
-            if (!badgeEl) return;
-            const file = state.files[idx];
-            const map = {
-                pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">Chờ tải</span>',
-                downloading: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand-50 text-brand-700 animate-pulse">Đang tải...</span>',
-                done: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Hoàn tất</span>',
-                skipped: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Bỏ qua</span>',
-                error: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-100">Lỗi</span>'
-            };
-            badgeEl.innerHTML = map[file.status] || map.pending;
-            badgeEl.title = file.errorMsg || '';
+            document.querySelectorAll('.file-preview-trigger').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.previewIdx);
+                    openPreviewModal(idx);
+                });
+            });
         }
 
         function updateSelectionStats() {
