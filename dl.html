@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveFlow — Tải thư mục Google Drive không nén</title>
+    <!-- Favicon SVG đồng bộ với Logo DriveFlow -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M7 10.5C7 9.67 7.67 9 8.5 9h4.6c.44 0 .86.19 1.14.52l1.26 1.48H23.5c.83 0 1.5.67 1.5 1.5v8.5c0 .83-.67 1.5-1.5 1.5h-15C7.67 22.5 7 21.83 7 21v-10.5z' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M16 14v5.5m0 0-2.2-2.2m2.2 2.2 2.2-2.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Identity Services (cho OAuth 2.0) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03)',
+                        'elevated': '0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 8px -2px rgba(15, 23, 42, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Design System Base & Accessibility */
+        :root {
+            color-scheme: light;
+        }
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.04), transparent 45%);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Thanh cuộn tối giản */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hiệu ứng Toast & Modal */
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(16px) scale(0.98); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-toast-in {
+            animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-modal-in {
+            animation: fadeInScale 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-900 font-sans min-h-screen flex flex-col">
+
+    <!-- Thông báo nổi (Toast Container) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none" aria-live="polite"></div>
+
+    <!-- Modal Xác nhận (Confirmation Dialog) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="animate-modal-in bg-white border border-slate-200 rounded-2xl shadow-elevated max-w-md w-full p-5 sm:p-6 space-y-4">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
+                    <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-1">
+                    <h3 id="confirm-title" class="text-base font-semibold text-slate-900">Xác nhận thao tác</h3>
+                    <p id="confirm-message" class="text-sm text-slate-500 leading-relaxed">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200">
+                    Đóng
+                </button>
+                <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/30">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navigation (Sticky SaaS Header) -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Logo SVG thiết kế riêng cho DriveFlow -->
+                <div class="w-10 h-10 rounded-xl shadow-sm shrink-0 overflow-hidden ring-1 ring-slate-900/5">
+                    <svg viewBox="0 0 40 40" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo DriveFlow">
+                        <defs>
+                            <linearGradient id="driveflow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#4f46e5"/>
+                                <stop offset="100%" stop-color="#7c3aed"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="10" fill="url(#driveflow-grad)"/>
+                        <!-- Đường nét thư mục -->
+                        <path d="M9.5 13.5c0-1.1.9-2 2-2h5.2c.56 0 1.09.24 1.46.66l1.54 1.84h8.8c1.1 0 2 .9 2 2v10.5c0 1.1-.9 2-2 2h-17c-1.1 0-2-.9-2-2v-13z" 
+                              fill="rgba(255,255,255,0.14)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                        <!-- Mũi tên luồng tải xuống -->
+                        <path d="M20 17.5v7.2m0 0-3-3m3 3 3-3" 
+                              fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base font-bold text-slate-900 tracking-tight truncate">Drive<span class="text-brand-600">Flow</span></h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-50 text-brand-700 border border-brand-100">NO-ZIP ENGINE</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 truncate">Tải trực tiếp thư mục Google Drive về máy tính</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="api-key-header-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span>Đang kiểm tra API...</span>
+                </span>
+                <span id="fs-status-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    File System API sẵn sàng
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+
+        <!-- Cảnh báo tương thích trình duyệt -->
+        <div id="browser-warning" class="hidden bg-amber-50 border border-amber-200/90 rounded-2xl p-4 flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="text-sm text-amber-900 space-y-1">
+                <p class="font-semibold">Trình duyệt chưa hỗ trợ File System Access API</p>
+                <p class="text-xs sm:text-sm text-amber-800 leading-relaxed">
+                    Tính năng tải trực tiếp cấu trúc thư mục mà không cần nén ZIP yêu cầu <code class="font-mono text-xs bg-amber-100 px-1 py-0.5 rounded">window.showDirectoryPicker</code>. 
+                    Vui lòng sử dụng <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong>, <strong>Brave</strong> hoặc <strong>Opera</strong> trên máy tính.
+                </p>
+            </div>
+        </div>
+
+        <!-- Khu vực 1: Nguồn dữ liệu & Quét thư mục -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                <div class="space-y-0.5">
+                    <h2 class="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center text-[11px] font-semibold">1</span>
+                        Nguồn thư mục Google Drive
+                    </h2>
+                    <p class="text-xs text-slate-500">Chọn phương thức xác thực phù hợp với quyền chia sẻ của thư mục.</p>
+                </div>
+
+                <!-- Segmented Control chuyển chế độ API Key / OAuth -->
+                <div class="inline-flex p-1 bg-slate-100/90 rounded-xl border border-slate-200/60 self-start sm:self-auto" role="tablist" aria-label="Chế độ xác thực">
+                    <button id="tab-apikey" type="button" role="tab" aria-selected="true" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white text-slate-900 shadow-sm">
+                        Công khai (API Key)
+                    </button>
+                    <button id="tab-oauth" type="button" role="tab" aria-selected="false" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+                        Riêng tư (OAuth 2.0)
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-5">
+                <!-- Panel: API Key (đã ẩn ô nhập, dùng trực tiếp key trong JS) -->
+                <div id="panel-apikey">
+                    <div id="api-key-status-box" class="flex items-start sm:items-center gap-2.5 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 px-3.5 py-3 rounded-xl transition-colors">
+                        <i data-lucide="key-round" id="api-key-status-icon" class="w-4 h-4 text-slate-500 shrink-0 mt-0.5 sm:mt-0"></i>
+                        <span id="api-key-status-text" class="leading-relaxed">
+                            Sử dụng <strong class="text-slate-800">API Key cá nhân</strong> được cấu hình sẵn trong mã nguồn (<code class="font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-700">GOOGLE_API_KEY</code>).
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Panel: OAuth 2.0 -->
+                <div id="panel-oauth" class="hidden space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+                        <div class="flex-1 space-y-1.5">
+                            <label for="client-id-input" class="block text-xs font-medium text-slate-700">
+                                Google OAuth 2.0 Client ID <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="client-id-input" placeholder="xxxxxx-xxxx.apps.googleusercontent.com" 
+                                class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all">
+                        </div>
+                        <button id="oauth-login-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-medium flex items-center justify-center gap-2 transition-all shrink-0 shadow-sm">
+                            <i data-lucide="log-in" class="w-4 h-4"></i>
+                            <span id="oauth-btn-text">Đăng nhập Google</span>
+                        </button>
+                    </div>
+                    <div id="oauth-status" class="hidden items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 rounded-xl">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                        <span>Đã xác thực OAuth 2.0 thành công. Sẵn sàng quét thư mục riêng tư và được chia sẻ.</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                        Thêm URL <code class="font-mono bg-slate-100 px-1 py-0.5 rounded text-slate-700"><span id="current-origin"></span></code> vào mục <strong>Authorized JavaScript origins</strong> trong Google Cloud Console.
+                    </p>
+                </div>
+
+                <!-- Nhập Link / ID thư mục -->
+                <div class="space-y-2">
+                    <label for="folder-input" class="block text-xs font-medium text-slate-700">
+                        Đường dẫn thư mục Google Drive hoặc Folder ID <span class="text-rose-500">*</span>
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i data-lucide="link-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="text" id="folder-input" placeholder="https://drive.google.com/drive/folders/1aBcDeFgHiJkLmNoPqRs..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all">
+                        </div>
+                        <button id="scan-btn" type="button" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm flex items-center justify-center gap-2 transition-all shrink-0 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <i data-lucide="search" class="w-4 h-4" id="scan-icon"></i>
+                            <span id="scan-btn-text">Quét thư mục</span>
+                        </button>
+                    </div>
+                    <p id="extracted-id-hint" class="hidden text-xs text-brand-600 font-mono"></p>
+                </div>
+
+                <!-- Hướng dẫn lấy API Key (Collapsible) -->
+                <details class="group bg-slate-50/70 rounded-xl border border-slate-200/80 overflow-hidden">
+                    <summary class="px-4 py-2.5 text-xs font-medium text-slate-600 cursor-pointer select-none flex items-center justify-between hover:text-slate-900 transition-colors">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-slate-400"></i>
+                            Hướng dẫn cấu hình Google Drive API Key
+                        </span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform duration-200"></i>
+                    </summary>
+                    <div class="px-4 pb-3.5 pt-2 text-xs text-slate-600 border-t border-slate-200/60">
+                        <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+                            <li>Truy cập <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:underline font-medium">Google Cloud Console</a> và tạo một Project mới.</li>
+                            <li>Vào <strong>APIs &amp; Services &rarr; Library</strong>, tìm <strong>Google Drive API</strong> và nhấn <strong>Enable</strong>.</li>
+                            <li>Vào <strong>Credentials &rarr; + Create Credentials &rarr; API key</strong> để lấy mã khóa.</li>
+                            <li>Mở tệp <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">index.html</code> và dán mã vào biến <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">GOOGLE_API_KEY</code>.</li>
+                        </ol>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- Empty State (Hiển thị khi chưa quét thư mục) -->
+        <section id="empty-state" class="bg-white rounded-2xl border border-dashed border-slate-300/90 p-10 sm:p-14 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto border border-slate-200/70">
+                <i data-lucide="folder-search" class="w-6 h-6"></i>
+            </div>
+            <div class="space-y-1 max-w-sm mx-auto">
+                <h3 class="text-sm font-semibold text-slate-900">Chưa có dữ liệu thư mục</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Dán đường dẫn thư mục Google Drive vào ô bên trên và nhấn <strong>Quét thư mục</strong> để xem toàn bộ tệp và thư mục con.
+                </p>
+            </div>
+        </section>
+
+        <!-- Khu vực 2: Xem trước, Chọn tệp & Thống kê -->
+        <section id="preview-section" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="min-w-0 space-y-0.5">
+                    <h2 class="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center text-[11px] font-semibold">2</span>
+                        Danh sách tệp &amp; Lựa chọn tải xuống
+                    </h2>
+                    <p id="root-folder-name" class="text-xs text-slate-500 truncate">Thư mục gốc: —</p>
+                </div>
+
+                <!-- Thống kê dạng Metric Pills -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs flex items-center gap-1.5">
+                        <i data-lucide="folder" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="text-slate-500">Thư mục con:</span>
+                        <span id="stat-folders" class="font-semibold text-slate-900">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs flex items-center gap-1.5">
+                        <i data-lucide="file" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span class="text-slate-500">Tệp:</span>
+                        <span id="stat-files" class="font-semibold text-slate-900">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-brand-50 border border-brand-100 text-xs flex items-center gap-1.5">
+                        <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-brand-500"></i>
+                        <span class="text-brand-700">Đã chọn:</span>
+                        <span id="stat-size" class="font-semibold text-brand-700">0 B</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh công cụ tìm kiếm & chọn tất cả -->
+            <div class="px-4 sm:px-5 py-3 bg-slate-50/60 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="select-all-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer">
+                    <span>Chọn tất cả <span class="text-slate-400 font-normal">(<span id="selected-count">0</span>/<span id="total-count">0</span>)</span></span>
+                </label>
+                <div class="relative w-full sm:w-72">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="search-input" placeholder="Lọc theo tên tệp hoặc thư mục..." aria-label="Lọc danh sách tệp"
+                        class="w-full pl-8.5 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all">
+                </div>
+            </div>
+
+            <!-- Danh sách tệp (Bảng cuộn) -->
+            <div class="max-h-96 overflow-y-auto divide-y divide-slate-100" id="file-list-container">
+                <!-- Render bằng JS -->
+            </div>
+        </section>
+
+        <!-- Khu vực 3: Điều khiển tải xuống (No Zip Engine) -->
+        <section id="download-section" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 space-y-0.5">
+                <h2 class="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-md bg-slate-900 text-white flex items-center justify-center text-[11px] font-semibold">3</span>
+                    Tải xuống trực tiếp vào máy tính
+                </h2>
+                <p class="text-xs text-slate-500">Các tệp Google Docs, Sheets, Slides sẽ tự động chuyển đổi sang DOCX, XLSX, PPTX.</p>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-5">
+                <!-- Thanh tùy chọn & nút hành động -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/80 p-4 rounded-xl border border-slate-200/70">
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                        <div class="flex items-center gap-2">
+                            <label for="concurrency-select" class="text-xs font-medium text-slate-600">Luồng tải song song:</label>
+                            <select id="concurrency-select" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer">
+                                <option value="1">1 tệp</option>
+                                <option value="2">2 tệp</option>
+                                <option value="3" selected>3 tệp (Khuyên dùng)</option>
+                                <option value="5">5 tệp (Nhanh)</option>
+                            </select>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" id="skip-existing-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer">
+                            <span>Bỏ qua tệp đã tồn tại</span>
+                        </label>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="pause-btn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs sm:text-sm font-medium items-center gap-2 transition-all active:scale-[0.99]">
+                            <i data-lucide="pause" class="w-4 h-4"></i>
+                            <span id="pause-btn-text">Tạm dừng</span>
+                        </button>
+                        <button id="cancel-btn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium items-center gap-2 transition-all active:scale-[0.99]">
+                            <i data-lucide="square" class="w-4 h-4"></i>
+                            <span>Hủy tải</span>
+                        </button>
+                        <button id="start-download-btn" type="button" class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm flex items-center justify-center gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-slate-900/20">
+                            <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+                            <span>Chọn thư mục lưu &amp; Tải</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tiến trình tải -->
+                <div id="progress-panel" class="hidden space-y-3.5">
+                    <div class="flex items-center justify-between text-xs sm:text-sm">
+                        <span class="font-medium text-slate-800" id="overall-status-text">Đang chuẩn bị...</span>
+                        <span class="font-mono font-semibold text-brand-600" id="overall-percent">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="overall-progress-bar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                        <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+                            <span class="text-slate-500">Hoàn tất</span>
+                            <span id="count-done" class="font-mono font-semibold text-emerald-600 text-base mt-0.5">0</span>
+                        </div>
+                        <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+                            <span class="text-slate-500">Bỏ qua</span>
+                            <span id="count-skipped" class="font-mono font-semibold text-amber-600 text-base mt-0.5">0</span>
+                        </div>
+                        <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+                            <span class="text-slate-500">Lỗi</span>
+                            <span id="count-error" class="font-mono font-semibold text-rose-600 text-base mt-0.5">0</span>
+                        </div>
+                        <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+                            <span class="text-slate-500">Tổng đã chọn</span>
+                            <span id="count-target" class="font-mono font-semibold text-slate-800 text-base mt-0.5">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nhật ký hoạt động (Activity Log) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Nhật ký hoạt động
+                        </span>
+                        <button id="clear-log-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors">
+                            Xóa log
+                        </button>
+                    </div>
+                    <div id="activity-log" class="bg-slate-950 text-slate-300 rounded-xl p-4 text-[11px] sm:text-xs font-mono h-44 overflow-y-auto space-y-1.5 border border-slate-800 leading-relaxed">
+                        <div class="text-slate-500">[Hệ thống] Sẵn sàng. Dán đường dẫn thư mục Google Drive để bắt đầu.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-[11px] text-slate-400">
+        DriveFlow · Xử lý trực tiếp trên trình duyệt qua Google Drive API v3 &amp; File System Access API
+    </footer>
+
+    <script>
+        // ============================================================
+        // CẤU HÌNH CÁ NHÂN (ĐIỀN API KEY CỦA BẠN VÀO ĐÂY)
+        // ============================================================
+        const GOOGLE_API_KEY = 'AIzaSyBCkZcE5w0VKVSWAYkKLMBjJ6tgH1n3IBA';
+
+        // ============================================================
+        // KHỞI TẠO TRẠNG THÁI & CẤU HÌNH
+        // ============================================================
+        const GOOGLE_MIME_EXPORT_MAP = {
+            'application/vnd.google-apps.document': {
+                mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                ext: '.docx',
+                label: 'Docs → DOCX'
+            },
+            'application/vnd.google-apps.spreadsheet': {
+                mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ext: '.xlsx',
+                label: 'Sheets → XLSX'
+            },
+            'application/vnd.google-apps.presentation': {
+                mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                ext: '.pptx',
+                label: 'Slides → PPTX'
+            },
+            'application/vnd.google-apps.drawing': {
+                mimeType: 'image/png',
+                ext: '.png',
+                label: 'Drawing → PNG'
+            }
+        };
+
+        const state = {
+            authMode: 'apikey', // 'apikey' | 'oauth'
+            oauthToken: null,
+            tokenClient: null,
+            rootFolderName: '',
+            totalFolders: 0,
+            files: [],
+            isScanning: false,
+            isDownloading: false,
+            isPaused: false,
+            isCancelled: false,
+            activeControllers: new Set(),
+            stats: { done: 0, skipped: 0, error: 0, target: 0 }
+        };
+
+        // DOM Elements
+        const el = {
+            browserWarning: document.getElementById('browser-warning'),
+            fsStatusBadge: document.getElementById('fs-status-badge'),
+            apiKeyHeaderBadge: document.getElementById('api-key-header-badge'),
+            apiKeyStatusBox: document.getElementById('api-key-status-box'),
+            apiKeyStatusIcon: document.getElementById('api-key-status-icon'),
+            apiKeyStatusText: document.getElementById('api-key-status-text'),
+            tabApiKey: document.getElementById('tab-apikey'),
+            tabOAuth: document.getElementById('tab-oauth'),
+            panelApiKey: document.getElementById('panel-apikey'),
+            panelOAuth: document.getElementById('panel-oauth'),
+            clientIdInput: document.getElementById('client-id-input'),
+            oauthLoginBtn: document.getElementById('oauth-login-btn'),
+            oauthBtnText: document.getElementById('oauth-btn-text'),
+            oauthStatus: document.getElementById('oauth-status'),
+            currentOrigin: document.getElementById('current-origin'),
+            folderInput: document.getElementById('folder-input'),
+            extractedIdHint: document.getElementById('extracted-id-hint'),
+            scanBtn: document.getElementById('scan-btn'),
+            scanBtnText: document.getElementById('scan-btn-text'),
+            scanIcon: document.getElementById('scan-icon'),
+            emptyState: document.getElementById('empty-state'),
+            previewSection: document.getElementById('preview-section'),
+            downloadSection: document.getElementById('download-section'),
+            rootFolderName: document.getElementById('root-folder-name'),
+            statFolders: document.getElementById('stat-folders'),
+            statFiles: document.getElementById('stat-files'),
+            statSize: document.getElementById('stat-size'),
+            selectAllCheckbox: document.getElementById('select-all-checkbox'),
+            selectedCount: document.getElementById('selected-count'),
+            totalCount: document.getElementById('total-count'),
+            searchInput: document.getElementById('search-input'),
+            fileListContainer: document.getElementById('file-list-container'),
+            concurrencySelect: document.getElementById('concurrency-select'),
+            skipExistingCheckbox: document.getElementById('skip-existing-checkbox'),
+            startDownloadBtn: document.getElementById('start-download-btn'),
+            pauseBtn: document.getElementById('pause-btn'),
+            pauseBtnText: document.getElementById('pause-btn-text'),
+            cancelBtn: document.getElementById('cancel-btn'),
+            progressPanel: document.getElementById('progress-panel'),
+            overallStatusText: document.getElementById('overall-status-text'),
+            overallPercent: document.getElementById('overall-percent'),
+            overallProgressBar: document.getElementById('overall-progress-bar'),
+            countDone: document.getElementById('count-done'),
+            countSkipped: document.getElementById('count-skipped'),
+            countError: document.getElementById('count-error'),
+            countTarget: document.getElementById('count-target'),
+            activityLog: document.getElementById('activity-log'),
+            clearLogBtn: document.getElementById('clear-log-btn'),
+            toastContainer: document.getElementById('toast-container'),
+            confirmModal: document.getElementById('confirm-modal'),
+            confirmTitle: document.getElementById('confirm-title'),
+            confirmMessage: document.getElementById('confirm-message'),
+            confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
+            confirmOkBtn: document.getElementById('confirm-ok-btn')
+        };
+
+        // ============================================================
+        // HÀM TIỆN ÍCH (UI, MODAL, TOAST, LOG, FORMAT)
+        // ============================================================
+        function openConfirmModal(title, message, onConfirm, okLabel = 'Xác nhận') {
+            el.confirmTitle.textContent = title;
+            el.confirmMessage.textContent = message;
+            el.confirmOkBtn.textContent = okLabel;
+            el.confirmModal.classList.remove('hidden');
+
+            const cleanup = () => {
+                el.confirmModal.classList.add('hidden');
+                el.confirmOkBtn.onclick = null;
+                el.confirmCancelBtn.onclick = null;
+            };
+            el.confirmCancelBtn.onclick = cleanup;
+            el.confirmOkBtn.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+        }
+
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-white border-slate-200 text-slate-800',
+                success: 'bg-white border-emerald-200 text-emerald-900',
+                warning: 'bg-white border-amber-200 text-amber-900',
+                error: 'bg-white border-rose-200 text-rose-900'
+            };
+            const iconColors = {
+                info: 'text-brand-600',
+                success: 'text-emerald-600',
+                warning: 'text-amber-600',
+                error: 'text-rose-600'
+            };
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                warning: 'alert-triangle',
+                error: 'x-circle'
+            };
+            const div = document.createElement('div');
+            div.className = `animate-toast-in pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-xl border shadow-elevated text-xs sm:text-sm transition-all duration-200 ${colors[type]}`;
+            div.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0 mt-0.5 ${iconColors[type]}"></i><span class="flex-1 leading-snug">${escapeHtml(message)}</span>`;
+            el.toastContainer.appendChild(div);
+            lucide.createIcons({ nodes: [div] });
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transform = 'translateX(12px)';
+                setTimeout(() => div.remove(), 220);
+            }, 4000);
+        }
+
+        function logMessage(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+            const colorClass = {
+                info: 'text-slate-300',
+                success: 'text-emerald-400',
+                warning: 'text-amber-400',
+                error: 'text-rose-400'
+            }[type] || 'text-slate-300';
+            const line = document.createElement('div');
+            line.className = colorClass;
+            line.textContent = `[${time}] ${msg}`;
+            el.activityLog.appendChild(line);
+            el.activityLog.scrollTop = el.activityLog.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function formatBytes(bytes) {
+            const num = Number(bytes) || 0;
+            if (num === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(num) / Math.log(k));
+            return `${parseFloat((num / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+        }
+
+        function sanitizeName(name) {
+            return name.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim() || 'untitled';
+        }
+
+        function extractFolderId(input) {
+            const trimmed = input.trim();
+            if (!trimmed) return null;
+            const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            if (folderMatch) return folderMatch[1];
+            const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (idParamMatch) return idParamMatch[1];
+            if (/^[a-zA-Z0-9_-]{10,}$/.test(trimmed)) return trimmed;
+            return null;
+        }
+
+        // ============================================================
+        // KHỞI TẠO & LƯU TRỮ LOCALSTORAGE
+        // ============================================================
+        function isApiKeyConfigured() {
+            const key = (typeof GOOGLE_API_KEY === 'string' ? GOOGLE_API_KEY : '').trim();
+            return key.length > 10 && !key.includes('ĐIỀN_GOOGLE_DRIVE_API_KEY');
+        }
+
+        function updateApiKeyStatusUI() {
+            if (isApiKeyConfigured()) {
+                el.apiKeyHeaderBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+                el.apiKeyHeaderBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>API Key đã gắn</span>';
+                el.apiKeyStatusBox.className = 'flex items-start sm:items-center gap-2.5 text-xs text-emerald-800 bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-3 rounded-xl transition-colors';
+                el.apiKeyStatusIcon.className = 'w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0';
+                el.apiKeyStatusText.innerHTML = 'Đã nhận diện <strong class="font-semibold">GOOGLE_API_KEY</strong> trong mã nguồn. Bạn có thể dán link thư mục công khai và bấm <strong>Quét thư mục</strong> ngay.';
+            } else {
+                el.apiKeyHeaderBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200/80';
+                el.apiKeyHeaderBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Chưa điền API Key</span>';
+                el.apiKeyStatusBox.className = 'flex items-start sm:items-center gap-2.5 text-xs text-amber-900 bg-amber-50/80 border border-amber-200/90 px-3.5 py-3 rounded-xl transition-colors';
+                el.apiKeyStatusIcon.className = 'w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0';
+                el.apiKeyStatusText.innerHTML = 'Chưa phát hiện API Key hợp lệ. Hãy mở file <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">index.html</code> và thay thế biến <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200">GOOGLE_API_KEY</code> bằng API Key thật từ Google Cloud Console.';
+            }
+        }
+
+        function initApp() {
+            lucide.createIcons();
+            el.currentOrigin.textContent = window.location.origin;
+            updateApiKeyStatusUI();
+
+            if (!('showDirectoryPicker' in window)) {
+                el.browserWarning.classList.remove('hidden');
+                el.fsStatusBadge.classList.add('hidden');
+                el.startDownloadBtn.disabled = true;
+            }
+
+            const savedClientId = localStorage.getItem('gdrive_client_id');
+            if (savedClientId) el.clientIdInput.value = savedClientId;
+
+            bindEvents();
+        }
+
+        function bindEvents() {
+            el.tabApiKey.addEventListener('click', () => switchAuthMode('apikey'));
+            el.tabOAuth.addEventListener('click', () => switchAuthMode('oauth'));
+
+            el.clientIdInput.addEventListener('input', () => {
+                localStorage.setItem('gdrive_client_id', el.clientIdInput.value.trim());
+            });
+
+            el.folderInput.addEventListener('input', () => {
+                const id = extractFolderId(el.folderInput.value);
+                if (id) {
+                    el.extractedIdHint.textContent = `ID nhận diện: ${id}`;
+                    el.extractedIdHint.classList.remove('hidden');
+                } else {
+                    el.extractedIdHint.classList.add('hidden');
+                }
+            });
+
+            el.folderInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !state.isScanning) {
+                    handleScanFolder();
+                }
+            });
+
+            el.oauthLoginBtn.addEventListener('click', handleOAuthLogin);
+            el.scanBtn.addEventListener('click', handleScanFolder);
+
+            el.selectAllCheckbox.addEventListener('change', (e) => {
+                const checked = e.target.checked;
+                const query = el.searchInput.value.trim().toLowerCase();
+                state.files.forEach(f => {
+                    if (!query || f.fullPath.toLowerCase().includes(query)) {
+                        f.selected = checked;
+                    }
+                });
+                renderFileList();
+                updateSelectionStats();
+            });
+            el.searchInput.addEventListener('input', () => renderFileList());
+
+            el.startDownloadBtn.addEventListener('click', handleStartDownload);
+            el.pauseBtn.addEventListener('click', () => {
+                state.isPaused = !state.isPaused;
+                el.pauseBtnText.textContent = state.isPaused ? 'Tiếp tục' : 'Tạm dừng';
+                el.overallStatusText.textContent = state.isPaused ? 'Đã tạm dừng' : 'Đang tải xuống...';
+                logMessage(state.isPaused ? 'Người dùng đã tạm dừng tải.' : 'Tiếp tục tải xuống...', 'warning');
+            });
+
+            el.cancelBtn.addEventListener('click', () => {
+                openConfirmModal(
+                    'Hủy quá trình tải xuống?',
+                    'Các tệp đang tải dở sẽ bị dừng lại. Bạn vẫn có thể bắt đầu tải lại sau.',
+                    () => {
+                        state.isCancelled = true;
+                        state.isPaused = false;
+                        state.activeControllers.forEach(c => c.abort());
+                        logMessage('Đang hủy các luồng tải...', 'error');
+                    },
+                    'Hủy tải'
+                );
+            });
+
+            el.clearLogBtn.addEventListener('click', () => {
+                openConfirmModal(
+                    'Xóa nhật ký hoạt động?',
+                    'Toàn bộ lịch sử log trong phiên hiện tại sẽ bị xóa.',
+                    () => {
+                        el.activityLog.innerHTML = '';
+                        showToast('Đã xóa nhật ký hoạt động.', 'info');
+                    },
+                    'Xóa log'
+                );
+            });
+        }
+
+        function switchAuthMode(mode) {
+            state.authMode = mode;
+            const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white text-slate-900 shadow-sm';
+            const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+
+            if (mode === 'apikey') {
+                el.tabApiKey.className = activeClass;
+                el.tabApiKey.setAttribute('aria-selected', 'true');
+                el.tabOAuth.className = inactiveClass;
+                el.tabOAuth.setAttribute('aria-selected', 'false');
+                el.panelApiKey.classList.remove('hidden');
+                el.panelOAuth.classList.add('hidden');
+            } else {
+                el.tabOAuth.className = activeClass;
+                el.tabOAuth.setAttribute('aria-selected', 'true');
+                el.tabApiKey.className = inactiveClass;
+                el.tabApiKey.setAttribute('aria-selected', 'false');
+                el.panelOAuth.classList.remove('hidden');
+                el.panelApiKey.classList.add('hidden');
+            }
+        }
+
+        // ============================================================
+        // XÁC THỰC GOOGLE OAUTH 2.0 (GOOGLE IDENTITY SERVICES)
+        // ============================================================
+        function handleOAuthLogin() {
+            const clientId = el.clientIdInput.value.trim();
+            if (!clientId) {
+                showToast('Vui lòng nhập Google OAuth 2.0 Client ID trước.', 'warning');
+                el.clientIdInput.focus();
+                return;
+            }
+            if (!window.google || !google.accounts || !google.accounts.oauth2) {
+                showToast('Thư viện Google Identity Services chưa tải xong. Vui lòng thử lại sau giây lát.', 'error');
+                return;
+            }
+            localStorage.setItem('gdrive_client_id', clientId);
+
+            state.tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: clientId,
+                scope: 'https://www.googleapis.com/auth/drive.readonly',
+                callback: (tokenResponse) => {
+                    if (tokenResponse.error) {
+                        showToast(`Lỗi đăng nhập Google: ${tokenResponse.error}`, 'error');
+                        logMessage(`OAuth thất bại: ${tokenResponse.error}`, 'error');
+                        return;
+                    }
+                    state.oauthToken = tokenResponse.access_token;
+                    el.oauthStatus.classList.remove('hidden');
+                    el.oauthStatus.classList.add('flex');
+                    el.oauthBtnText.textContent = 'Đã kết nối';
+                    showToast('Đăng nhập Google thành công!', 'success');
+                    logMessage('Đã lấy Access Token OAuth 2.0 thành công.', 'success');
+                }
+            });
+            state.tokenClient.requestAccessToken();
+        }
+
+        // ============================================================
+        // GỌI GOOGLE DRIVE API V3
+        // ============================================================
+        async function driveFetch(url, options = {}) {
+            const headers = new Headers(options.headers || {});
+            const parsedUrl = new URL(url);
+
+            if (state.authMode === 'oauth') {
+                if (!state.oauthToken) throw new Error('Chưa đăng nhập OAuth 2.0.');
+                headers.set('Authorization', `Bearer ${state.oauthToken}`);
+            } else {
+                if (!isApiKeyConfigured()) {
+                    throw new Error('Chưa cấu hình GOOGLE_API_KEY hợp lệ trong file index.html.');
+                }
+                parsedUrl.searchParams.set('key', GOOGLE_API_KEY.trim());
+            }
+
+            // Hỗ trợ cả Shared Drive (bộ nhớ dùng chung)
+            if (!parsedUrl.searchParams.has('supportsAllDrives')) {
+                parsedUrl.searchParams.set('supportsAllDrives', 'true');
+            }
+
+            const res = await fetch(parsedUrl.toString(), { ...options, headers });
+            if (!res.ok) {
+                let detail = `HTTP ${res.status}`;
+                let reason = '';
+                try {
+                    const errJson = await res.json();
+                    detail = errJson?.error?.message || detail;
+                    reason = errJson?.error?.errors?.[0]?.reason || '';
+                } catch (_) {}
+
+                if (res.status === 400 && (detail.toLowerCase().includes('api key') || reason === 'keyInvalid')) {
+                    throw new Error(`API Key không hợp lệ (400): ${detail}. Hãy kiểm tra lại mã GOOGLE_API_KEY trong code.`);
+                }
+                if (res.status === 403) {
+                    if (reason === 'accessNotConfigured' || detail.toLowerCase().includes('has not been used')) {
+                        throw new Error('Project Google Cloud của bạn chưa bật "Google Drive API". Hãy vào APIs & Services → Library để Enable.');
+                    }
+                    if (reason === 'ipRefererBlocked' || detail.toLowerCase().includes('referer')) {
+                        throw new Error('API Key đang bị giới hạn HTTP referrer. Hãy vào Credentials trên Google Cloud và tạm đặt Application restrictions = None (khi dùng cá nhân).');
+                    }
+                    throw new Error(`Không có quyền truy cập hoặc vượt giới hạn API (403): ${detail}`);
+                }
+                if (res.status === 404) {
+                    throw new Error('Không tìm thấy thư mục/tệp (404). Hãy đảm bảo thư mục đã bật "Bất kỳ ai có đường liên kết đều có thể xem".');
+                }
+                throw new Error(detail);
+            }
+            return res;
+        }
+
+        async function handleScanFolder() {
+            const folderId = extractFolderId(el.folderInput.value);
+            if (!folderId) {
+                showToast('Đường dẫn hoặc Folder ID không hợp lệ.', 'warning');
+                el.folderInput.focus();
+                return;
+            }
+
+            if (state.authMode === 'apikey' && !isApiKeyConfigured()) {
+                showToast('Vui lòng mở file index.html và điền GOOGLE_API_KEY vào biến trong JavaScript.', 'warning');
+                return;
+            }
+            if (state.authMode === 'oauth' && !state.oauthToken) {
+                showToast('Vui lòng nhấn "Đăng nhập Google" để xác thực OAuth 2.0.', 'warning');
+                return;
+            }
+
+            state.isScanning = true;
+            state.files = [];
+            state.totalFolders = 0;
+            el.scanBtn.disabled = true;
+            el.scanBtnText.textContent = 'Đang quét...';
+            el.scanIcon.classList.add('animate-spin');
+            el.emptyState.classList.add('hidden');
+            el.previewSection.classList.remove('hidden');
+            el.downloadSection.classList.remove('hidden');
+            el.fileListContainer.innerHTML = `
+                <div class="p-10 text-center space-y-2">
+                    <div class="w-6 h-6 border-2 border-slate-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+                    <p class="text-xs text-slate-500">Đang quét cấu trúc thư mục từ Google Drive...</p>
+                </div>`;
+            logMessage(`Bắt đầu quét thư mục ID: ${folderId}`);
+
+            try {
+                const rootMetaRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,mimeType`);
+                const rootMeta = await rootMetaRes.json();
+                state.rootFolderName = sanitizeName(rootMeta.name || 'GoogleDriveFolder');
+                el.rootFolderName.textContent = `Thư mục gốc: ${rootMeta.name} (${folderId})`;
+                logMessage(`Thư mục gốc: "${rootMeta.name}"`, 'success');
+
+                await scanFolderRecursive(folderId, []);
+
+                el.statFolders.textContent = state.totalFolders.toLocaleString('vi-VN');
+                el.statFiles.textContent = state.files.length.toLocaleString('vi-VN');
+                el.totalCount.textContent = state.files.length;
+
+                renderFileList();
+                updateSelectionStats();
+
+                if (state.files.length === 0) {
+                    showToast('Thư mục này trống hoặc không có tệp nào có thể tải.', 'warning');
+                    logMessage('Không tìm thấy tệp nào trong thư mục.', 'warning');
+                } else {
+                    showToast(`Quét hoàn tất: ${state.files.length} tệp trong ${state.totalFolders} thư mục con.`, 'success');
+                    logMessage(`Hoàn tất quét: ${state.files.length} tệp, ${state.totalFolders} thư mục con.`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(err.message, 'error');
+                logMessage(`Lỗi khi quét: ${err.message}`, 'error');
+                el.fileListContainer.innerHTML = `<div class="p-8 text-center text-xs sm:text-sm text-rose-600">${escapeHtml(err.message)}</div>`;
+            } finally {
+                state.isScanning = false;
+                el.scanBtn.disabled = false;
+                el.scanBtnText.textContent = 'Quét thư mục';
+                el.scanIcon.classList.remove('animate-spin');
+            }
+        }
+
+        async function scanFolderRecursive(folderId, pathParts) {
+            let pageToken = null;
+            do {
+                const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+                let url = `https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&includeItemsFromAllDrives=true&supportsAllDrives=true&fields=nextPageToken,files(id,name,mimeType,size)`;
+                if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
+
+                const res = await driveFetch(url);
+                const data = await res.json();
+                const items = data.files || [];
+
+                for (const item of items) {
+                    const safeName = sanitizeName(item.name);
+                    if (item.mimeType === 'application/vnd.google-apps.folder') {
+                        state.totalFolders++;
+                        logMessage(`Đang quét thư mục con: /${[...pathParts, safeName].join('/')}`);
+                        await scanFolderRecursive(item.id, [...pathParts, safeName]);
+                    } else {
+                        const exportInfo = GOOGLE_MIME_EXPORT_MAP[item.mimeType] || null;
+                        if (item.mimeType.startsWith('application/vnd.google-apps.') && !exportInfo) {
+                            logMessage(`Bỏ qua tệp không hỗ trợ xuất trực tiếp: ${item.name} (${item.mimeType})`, 'warning');
+                            continue;
+                        }
+                        const finalName = exportInfo && !safeName.toLowerCase().endsWith(exportInfo.ext)
+                            ? `${safeName}${exportInfo.ext}`
+                            : safeName;
+
+                        state.files.push({
+                            id: item.id,
+                            name: finalName,
+                            mimeType: item.mimeType,
+                            size: Number(item.size) || 0,
+                            pathParts: pathParts,
+                            fullPath: pathParts.length ? `${pathParts.join('/')}/${finalName}` : finalName,
+                            selected: true,
+                            status: 'pending',
+                            errorMsg: '',
+                            exportInfo
+                        });
+                    }
+                }
+                pageToken = data.nextPageToken || null;
+            } while (pageToken);
+        }
+
+        // ============================================================
+        // HIỂN THỊ DANH SÁCH TỆP & CẬP NHẬT THỐNG KÊ
+        // ============================================================
+        function renderFileList() {
+            const query = el.searchInput.value.trim().toLowerCase();
+            const filtered = state.files.filter(f => !query || f.fullPath.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                el.fileListContainer.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Không có tệp nào phù hợp với từ khóa lọc.</div>`;
+                return;
+            }
+
+            const statusBadgeMap = {
+                pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">Chờ tải</span>',
+                downloading: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand-50 text-brand-700 animate-pulse">Đang tải...</span>',
+                done: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Hoàn tất</span>',
+                skipped: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Bỏ qua</span>',
+                error: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-100">Lỗi</span>'
+            };
+
+            const html = filtered.map((file) => {
+                const idx = state.files.indexOf(file);
+                const dirLabel = file.pathParts.length ? `/${file.pathParts.join('/')}/` : '/';
+                const exportBadge = file.exportInfo
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(file.exportInfo.label)}</span>`
+                    : '';
+                return `
+                    <div class="px-4 sm:px-5 py-2.5 flex items-center gap-3 hover:bg-slate-50/80 transition-colors" id="file-row-${idx}">
+                        <input type="checkbox" data-idx="${idx}" ${file.selected ? 'checked' : ''} ${state.isDownloading ? 'disabled' : ''}
+                            class="file-checkbox w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 shrink-0 cursor-pointer">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs sm:text-sm font-medium text-slate-800 truncate flex items-center">
+                                <span class="truncate">${escapeHtml(file.name)}</span>
+                                ${exportBadge}
+                            </div>
+                            <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${escapeHtml(dirLabel)}</div>
+                        </div>
+                        <div class="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:block">
+                            ${file.size > 0 ? formatBytes(file.size) : (file.exportInfo ? 'Export' : '—')}
+                        </div>
+                        <div class="shrink-0" id="file-status-${idx}" title="${escapeHtml(file.errorMsg || '')}">
+                            ${statusBadgeMap[file.status] || statusBadgeMap.pending}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            el.fileListContainer.innerHTML = html;
+
+            document.querySelectorAll('.file-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const idx = Number(e.target.dataset.idx);
+                    state.files[idx].selected = e.target.checked;
+                    updateSelectionStats();
+                });
+            });
+        }
+
+        function updateFileRowStatus(idx) {
+            const badgeEl = document.getElementById(`file-status-${idx}`);
+            if (!badgeEl) return;
+            const file = state.files[idx];
+            const map = {
+                pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">Chờ tải</span>',
+                downloading: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-brand-50 text-brand-700 animate-pulse">Đang tải...</span>',
+                done: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Hoàn tất</span>',
+                skipped: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-100">Bỏ qua</span>',
+                error: '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-100">Lỗi</span>'
+            };
+            badgeEl.innerHTML = map[file.status] || map.pending;
+            badgeEl.title = file.errorMsg || '';
+        }
+
+        function updateSelectionStats() {
+            const selected = state.files.filter(f => f.selected);
+            const totalSize = selected.reduce((sum, f) => sum + (f.size || 0), 0);
+            el.selectedCount.textContent = selected.length;
+            el.statSize.textContent = formatBytes(totalSize);
+            el.selectAllCheckbox.checked = state.files.length > 0 && selected.length === state.files.length;
+        }
+
+        // ============================================================
+        // ENGINE TẢI XUỐNG TRỰC TIẾP (FILE SYSTEM ACCESS API - NO ZIP)
+        // ============================================================
+        async function getOrCreateSubdir(rootHandle, pathParts) {
+            let current = rootHandle;
+            for (const part of pathParts) {
+                current = await current.getDirectoryHandle(part, { create: true });
+            }
+            return current;
+        }
+
+        async function handleStartDownload() {
+            const queue = state.files
+                .map((file, idx) => ({ file, idx }))
+                .filter(item => item.file.selected);
+
+            if (queue.length === 0) {
+                showToast('Vui lòng chọn ít nhất 1 tệp để tải.', 'warning');
+                return;
+            }
+
+            let rootDirHandle;
+            try {
+                const pickedHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                rootDirHandle = await pickedHandle.getDirectoryHandle(state.rootFolderName, { create: true });
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                showToast(`Không thể mở thư mục lưu: ${err.message}`, 'error');
+                return;
+            }
+
+            state.isDownloading = true;
+            state.isPaused = false;
+            state.isCancelled = false;
+            state.activeControllers.clear();
+            state.stats = { done: 0, skipped: 0, error: 0, target: queue.length };
+
+            el.startDownloadBtn.disabled = true;
+            el.scanBtn.disabled = true;
+            el.pauseBtn.classList.remove('hidden');
+            el.pauseBtn.classList.add('inline-flex');
+            el.cancelBtn.classList.remove('hidden');
+            el.cancelBtn.classList.add('inline-flex');
+            el.progressPanel.classList.remove('hidden');
+
+            el.countDone.textContent = '0';
+            el.countSkipped.textContent = '0';
+            el.countError.textContent = '0';
+            el.countTarget.textContent = queue.length;
+            updateProgressUI();
+
+            logMessage(`Bắt đầu tải ${queue.length} tệp vào thư mục "${state.rootFolderName}"...`);
+
+            const concurrency = parseInt(el.concurrencySelect.value, 10) || 3;
+            const skipExisting = el.skipExistingCheckbox.checked;
+            let cursor = 0;
+
+            async function worker() {
+                while (cursor < queue.length && !state.isCancelled) {
+                    while (state.isPaused && !state.isCancelled) {
+                        await new Promise(r => setTimeout(r, 250));
+                    }
+                    if (state.isCancelled) break;
+
+                    const current = queue[cursor++];
+                    if (!current) break;
+
+                    const { file, idx } = current;
+                    file.status = 'downloading';
+                    file.errorMsg = '';
+                    updateFileRowStatus(idx);
+
+                    const controller = new AbortController();
+                    state.activeControllers.add(controller);
+
+                    try {
+                        const targetDir = await getOrCreateSubdir(rootDirHandle, file.pathParts);
+
+                        if (skipExisting) {
+                            try {
+                                await targetDir.getFileHandle(file.name, { create: false });
+                                file.status = 'skipped';
+                                state.stats.skipped++;
+                                logMessage(`Bỏ qua (đã có): ${file.fullPath}`, 'warning');
+                                updateFileRowStatus(idx);
+                                updateProgressUI();
+                                continue;
+                            } catch (notFoundErr) {}
+                        }
+
+                        const downloadUrl = file.exportInfo
+                            ? `https://www.googleapis.com/drive/v3/files/${file.id}/export?mimeType=${encodeURIComponent(file.exportInfo.mimeType)}`
+                            : `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`;
+
+                        const res = await driveFetch(downloadUrl, { signal: controller.signal });
+                        const fileHandle = await targetDir.getFileHandle(file.name, { create: true });
+                        const writable = await fileHandle.createWritable();
+
+                        if (res.body && typeof res.body.pipeTo === 'function') {
+                            await res.body.pipeTo(writable, { signal: controller.signal });
+                        } else {
+                            const blob = await res.blob();
+                            await writable.write(blob);
+                            await writable.close();
+                        }
+
+                        file.status = 'done';
+                        state.stats.done++;
+                        logMessage(`Hoàn tất: ${file.fullPath}`, 'success');
+                    } catch (err) {
+                        if (err.name === 'AbortError' || state.isCancelled) {
+                            file.status = 'pending';
+                            logMessage(`Đã hủy: ${file.fullPath}`, 'warning');
+                        } else {
+                            file.status = 'error';
+                            file.errorMsg = err.message;
+                            state.stats.error++;
+                            logMessage(`Lỗi "${file.fullPath}": ${err.message}`, 'error');
+                        }
+                    } finally {
+                        state.activeControllers.delete(controller);
+                        updateFileRowStatus(idx);
+                        updateProgressUI();
+                    }
+                }
+            }
+
+            const workers = Array.from({ length: Math.min(concurrency, queue.length) }, () => worker());
+            await Promise.all(workers);
+
+            state.isDownloading = false;
+            el.startDownloadBtn.disabled = false;
+            el.scanBtn.disabled = false;
+            el.pauseBtn.classList.add('hidden');
+            el.pauseBtn.classList.remove('inline-flex');
+            el.cancelBtn.classList.add('hidden');
+            el.cancelBtn.classList.remove('inline-flex');
+            el.pauseBtnText.textContent = 'Tạm dừng';
+
+            if (state.isCancelled) {
+                el.overallStatusText.textContent = 'Đã hủy tải xuống';
+                showToast('Đã hủy quá trình tải xuống.', 'warning');
+            } else {
+                el.overallStatusText.textContent = `Hoàn tất! (${state.stats.done} thành công, ${state.stats.skipped} bỏ qua, ${state.stats.error} lỗi)`;
+                showToast('Hoàn tất quá trình tải thư mục!', 'success');
+            }
+            renderFileList();
+        }
+
+        function updateProgressUI() {
+            const finished = state.stats.done + state.stats.skipped + state.stats.error;
+            const percent = state.stats.target > 0 ? Math.round((finished / state.stats.target) * 100) : 0;
+            el.overallProgressBar.style.width = `${percent}%`;
+            el.overallPercent.textContent = `${percent}%`;
+            el.countDone.textContent = state.stats.done;
+            el.countSkipped.textContent = state.stats.skipped;
+            el.countError.textContent = state.stats.error;
+            if (!state.isPaused && !state.isCancelled && finished < state.stats.target) {
+                el.overallStatusText.textContent = `Đang tải xuống... (${finished}/${state.stats.target} tệp)`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
