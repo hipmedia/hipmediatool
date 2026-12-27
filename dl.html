@@ -364,10 +364,20 @@
 
             <!-- Thanh công cụ tìm kiếm & chọn tất cả -->
             <div class="px-4 sm:px-5 py-3 bg-slate-50/60 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <label class="inline-flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
-                    <input type="checkbox" id="select-all-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer">
-                    <span>Chọn tất cả <span class="text-slate-400 font-normal">(<span id="selected-count">0</span>/<span id="total-count">0</span>)</span></span>
-                </label>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="select-all-checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 cursor-pointer">
+                        <span>Chọn tất cả <span class="text-slate-400 font-normal">(<span id="selected-count">0</span>/<span id="total-count">0</span>)</span></span>
+                    </label>
+                    <div class="flex items-center gap-1 border-l border-slate-200 pl-3">
+                        <button id="expand-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 transition-colors">
+                            Mở rộng
+                        </button>
+                        <button id="collapse-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 transition-colors">
+                            Thu gọn
+                        </button>
+                    </div>
+                </div>
                 <div class="relative w-full sm:w-72">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text" id="search-input" placeholder="Lọc theo tên tệp hoặc thư mục..." aria-label="Lọc danh sách tệp"
@@ -516,6 +526,7 @@
             rootFolderName: '',
             totalFolders: 0,
             files: [],
+            collapsedFolders: new Set(),
             isScanning: false,
             isDownloading: false,
             isPaused: false,
@@ -554,6 +565,8 @@
             statFiles: document.getElementById('stat-files'),
             statSize: document.getElementById('stat-size'),
             selectAllCheckbox: document.getElementById('select-all-checkbox'),
+            expandAllBtn: document.getElementById('expand-all-btn'),
+            collapseAllBtn: document.getElementById('collapse-all-btn'),
             selectedCount: document.getElementById('selected-count'),
             totalCount: document.getElementById('total-count'),
             searchInput: document.getElementById('search-input'),
@@ -790,6 +803,22 @@
                 renderFileList();
                 updateSelectionStats();
             });
+            el.expandAllBtn.addEventListener('click', () => {
+                state.collapsedFolders.clear();
+                renderFileList();
+            });
+            el.collapseAllBtn.addEventListener('click', () => {
+                const paths = new Set();
+                state.files.forEach(f => {
+                    let acc = '';
+                    f.pathParts.forEach(part => {
+                        acc = acc ? `${acc}/${part}` : part;
+                        paths.add(acc);
+                    });
+                });
+                state.collapsedFolders = paths;
+                renderFileList();
+            });
             el.searchInput.addEventListener('input', () => renderFileList());
 
             el.startDownloadBtn.addEventListener('click', handleStartDownload);
@@ -951,6 +980,7 @@
 
             state.isScanning = true;
             state.files = [];
+            state.collapsedFolders.clear();
             state.totalFolders = 0;
             el.scanBtn.disabled = true;
             el.scanBtnText.textContent = 'Đang quét...';
@@ -1056,45 +1086,150 @@
                 return;
             }
 
-            const html = filtered.map(({ file, idx }) => {
-                const dirLabel = file.pathParts.length > 0 ? file.pathParts.join(' / ') : '/';
-                const exportBadge = file.exportInfo
-                    ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(file.exportInfo.label)}</span>`
-                    : '';
-                return `
-                    <div class="px-4 sm:px-5 py-2.5 flex items-center gap-3 hover:bg-slate-50/80 transition-colors" id="file-row-${idx}">
-                        <input type="checkbox" data-idx="${idx}" ${file.selected ? 'checked' : ''} ${state.isDownloading ? 'disabled' : ''}
-                            class="file-checkbox w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 shrink-0 cursor-pointer">
-                        <button type="button" data-preview-idx="${idx}" title="Nhấn để xem trước tệp"
-                            class="file-preview-trigger min-w-0 flex-1 text-left group cursor-pointer focus:outline-none">
-                            <div class="text-xs sm:text-sm font-medium text-slate-800 group-hover:text-brand-600 transition-colors truncate flex items-center">
-                                <span class="truncate group-hover:underline">${escapeHtml(file.name)}</span>
-                                ${exportBadge}
-                            </div>
-                            <div class="text-[11px] font-mono text-slate-400 truncate mt-0.5">${escapeHtml(dirLabel)}</div>
-                        </button>
-                        <button type="button" data-preview-idx="${idx}" title="Xem trước tệp" aria-label="Xem trước ${escapeHtml(file.name)}"
-                            class="file-preview-trigger w-7 h-7 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 flex items-center justify-center transition-colors shrink-0">
-                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <div class="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:block">
-                            ${file.size > 0 ? formatBytes(file.size) : (file.exportInfo ? 'Export' : '—')}
-                        </div>
-                        <div class="shrink-0" id="file-status-${idx}" title="${escapeHtml(file.errorMsg || '')}">
-                            ${statusBadgeMap[file.status] || statusBadgeMap.pending}
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            // Xây dựng cấu trúc cây thư mục (Folder Tree)
+            const rootNode = { name: '', path: '', folders: new Map(), files: [] };
+            filtered.forEach(({ file, idx }) => {
+                let current = rootNode;
+                let currentPath = '';
+                for (const part of file.pathParts) {
+                    currentPath = currentPath ? `${currentPath}/${part}` : part;
+                    if (!current.folders.has(part)) {
+                        current.folders.set(part, {
+                            name: part,
+                            path: currentPath,
+                            folders: new Map(),
+                            files: []
+                        });
+                    }
+                    current = current.folders.get(part);
+                }
+                current.files.push({ file, idx });
+            });
 
-            el.fileListContainer.innerHTML = html;
+            function collectFileIndices(node) {
+                let indices = node.files.map(item => item.idx);
+                for (const sub of node.folders.values()) {
+                    indices = indices.concat(collectFileIndices(sub));
+                }
+                return indices;
+            }
+
+            function collectFolderSize(node) {
+                let size = node.files.reduce((sum, item) => sum + (item.file.size || 0), 0);
+                for (const sub of node.folders.values()) {
+                    size += collectFolderSize(sub);
+                }
+                return size;
+            }
+
+            function renderNode(node, depth = 0) {
+                let html = '';
+                const sortedFolders = Array.from(node.folders.values()).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+                const sortedFiles = node.files.slice().sort((a, b) => a.file.name.localeCompare(b.file.name, 'vi'));
+
+                for (const folder of sortedFolders) {
+                    const isCollapsed = !query && state.collapsedFolders.has(folder.path);
+                    const fileIndices = collectFileIndices(folder);
+                    const selectedInFolder = fileIndices.filter(i => state.files[i].selected).length;
+                    const allSelected = fileIndices.length > 0 && selectedInFolder === fileIndices.length;
+                    const someSelected = selectedInFolder > 0 && selectedInFolder < fileIndices.length;
+                    const totalSize = collectFolderSize(folder);
+                    const paddingLeft = 16 + depth * 20;
+
+                    html += `
+                        <div class="border-b border-slate-100 last:border-b-0">
+                            <div class="py-2.5 pr-4 sm:pr-5 flex items-center gap-2.5 bg-slate-50/70 hover:bg-slate-100/70 transition-colors select-none" style="padding-left: ${paddingLeft}px">
+                                <button type="button" data-folder-toggle="${escapeHtml(folder.path)}" aria-label="Đóng/mở thư mục"
+                                    class="folder-toggle-btn w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors shrink-0">
+                                    <i data-lucide="${isCollapsed ? 'chevron-right' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <input type="checkbox" data-folder-path="${escapeHtml(folder.path)}" data-indices="${fileIndices.join(',')}"
+                                    data-indeterminate="${someSelected}" ${allSelected ? 'checked' : ''} ${state.isDownloading ? 'disabled' : ''}
+                                    class="folder-checkbox w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 shrink-0 cursor-pointer">
+                                <button type="button" data-folder-toggle="${escapeHtml(folder.path)}"
+                                    class="folder-toggle-btn flex-1 min-w-0 flex items-center gap-2 text-left focus:outline-none">
+                                    <i data-lucide="${isCollapsed ? 'folder' : 'folder-open'}" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                                    <span class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${escapeHtml(folder.name)}</span>
+                                    <span class="text-[11px] font-mono text-slate-400 shrink-0">(${selectedInFolder}/${fileIndices.length})</span>
+                                </button>
+                                <span class="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:block">${formatBytes(totalSize)}</span>
+                            </div>
+                            <div class="${isCollapsed ? 'hidden' : ''}">
+                                ${renderNode(folder, depth + 1)}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                for (const { file, idx } of sortedFiles) {
+                    const paddingLeft = 16 + depth * 20 + (depth > 0 ? 24 : 0);
+                    const exportBadge = file.exportInfo
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">${escapeHtml(file.exportInfo.label)}</span>`
+                        : '';
+                    html += `
+                        <div class="py-2 pr-4 sm:pr-5 flex items-center gap-2.5 hover:bg-slate-50/80 transition-colors border-t border-slate-100/70" id="file-row-${idx}" style="padding-left: ${paddingLeft}px">
+                            <input type="checkbox" data-idx="${idx}" ${file.selected ? 'checked' : ''} ${state.isDownloading ? 'disabled' : ''}
+                                class="file-checkbox w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500/30 shrink-0 cursor-pointer">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <button type="button" data-preview-idx="${idx}" title="Nhấn để xem trước tệp"
+                                class="file-preview-trigger min-w-0 flex-1 text-left group cursor-pointer focus:outline-none">
+                                <div class="text-xs sm:text-sm font-medium text-slate-800 group-hover:text-brand-600 transition-colors truncate flex items-center">
+                                    <span class="truncate group-hover:underline">${escapeHtml(file.name)}</span>
+                                    ${exportBadge}
+                                </div>
+                            </button>
+                            <button type="button" data-preview-idx="${idx}" title="Xem trước tệp" aria-label="Xem trước ${escapeHtml(file.name)}"
+                                class="file-preview-trigger w-7 h-7 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 flex items-center justify-center transition-colors shrink-0">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div class="text-[11px] font-mono text-slate-500 shrink-0 hidden sm:block">
+                                ${file.size > 0 ? formatBytes(file.size) : (file.exportInfo ? 'Export' : '—')}
+                            </div>
+                            <div class="shrink-0" id="file-status-${idx}" title="${escapeHtml(file.errorMsg || '')}">
+                                ${statusBadgeMap[file.status] || statusBadgeMap.pending}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return html;
+            }
+
+            el.fileListContainer.innerHTML = renderNode(rootNode, 0);
             lucide.createIcons({ nodes: [el.fileListContainer] });
+
+            // Gán trạng thái indeterminate cho checkbox thư mục
+            document.querySelectorAll('.folder-checkbox').forEach(cb => {
+                cb.indeterminate = cb.dataset.indeterminate === 'true';
+                cb.addEventListener('change', (e) => {
+                    const checked = e.target.checked;
+                    const indices = e.target.dataset.indices.split(',').filter(Boolean).map(Number);
+                    indices.forEach(idx => {
+                        if (state.files[idx]) state.files[idx].selected = checked;
+                    });
+                    renderFileList();
+                    updateSelectionStats();
+                });
+            });
+
+            document.querySelectorAll('.folder-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const folderPath = btn.dataset.folderToggle;
+                    if (state.collapsedFolders.has(folderPath)) {
+                        state.collapsedFolders.delete(folderPath);
+                    } else {
+                        state.collapsedFolders.add(folderPath);
+                    }
+                    renderFileList();
+                });
+            });
 
             document.querySelectorAll('.file-checkbox').forEach(cb => {
                 cb.addEventListener('change', (e) => {
                     const idx = Number(e.target.dataset.idx);
                     state.files[idx].selected = e.target.checked;
                     updateSelectionStats();
+                    renderFileList();
                 });
             });
 
