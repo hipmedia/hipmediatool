@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sony XML Metadata Reader Pro</title>
+    <title>Sony XML Reader — Cici Toolkits</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -19,11 +19,13 @@
                         sans: ['Inter', 'sans-serif'],
                     },
                     colors: {
-                        studio: {
-                            950: '#090d16',
-                            900: '#0f172a',
-                            800: '#1e293b',
-                            700: '#334155',
+                        cici: {
+                            bg: '#f8fafc',
+                            blue: '#0284c7',
+                            sky: '#0ea5e9',
+                            soft: '#e0f2fe',
+                            darkBg: '#0b1120',
+                            darkCard: '#111827'
                         }
                     }
                 }
@@ -31,75 +33,123 @@
         }
     </script>
 </head>
-<body class="bg-studio-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+<body class="bg-cici-bg dark:bg-cici-darkBg text-slate-800 dark:text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-200 selection:text-sky-900 transition-colors duration-200 relative overflow-x-hidden">
+
+    <!-- Subtle Radial Glow Background (Matching Cici Toolkits Hero) -->
+    <div class="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,_rgba(14,165,233,0.14),_rgba(248,250,252,0)_70%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(14,165,233,0.16),_rgba(11,17,32,0)_70%)] -z-10"></div>
 
     <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
         
-        <!-- Header -->
-        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800/80">
-            <div class="flex items-center gap-3.5">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
-                    <!-- Inline SVG Camera/Film Icon -->
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Sony XML Metadata Reader</h1>
-                    <p class="text-sm text-slate-400">Phân tích thông số video chuyên nghiệp từ file XML (XAVC / FX / Alpha)</p>
-                </div>
+        <!-- Top Utility Bar -->
+        <div class="flex items-center justify-between mb-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 shadow-sm text-xs font-medium text-sky-600 dark:text-sky-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Bộ công cụ trực tuyến miễn phí
             </div>
 
-            <div class="flex items-center gap-2.5">
-                <button id="exportCsvBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm">
+            <button id="themeToggleBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:border-sky-300 dark:hover:border-sky-600 shadow-sm transition">
+                <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span id="themeToggleLabel">Đổi Giao Diện</span>
+            </button>
+        </div>
+
+        <!-- Hero Header (Matching Cici Toolkits Typography) -->
+        <header class="text-center max-w-2xl mx-auto mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Sony XML <span class="bg-gradient-to-r from-sky-600 to-cyan-500 bg-clip-text text-transparent">Metadata Reader</span>
+            </h1>
+            <p class="mt-2.5 text-sm sm:text-base text-slate-500 dark:text-slate-400">
+                Đọc nhanh thông số quay video, ống kính (Lens), Profile màu và toàn bộ dữ liệu từ file XML máy ảnh Sony.
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <button id="exportCsvBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm shadow-sky-600/20 transition disabled:opacity-40 disabled:cursor-not-allowed">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    Xuất CSV
+                    Xuất file CSV
                 </button>
-                <button id="clearBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                <button id="clearBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                    Xóa tất cả
+                    Xóa danh sách
                 </button>
             </div>
         </header>
 
-        <!-- Dropzone -->
-        <section id="dropzone" class="mt-6 group relative border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-900/60 hover:bg-sky-500/5 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all duration-200">
+        <!-- Dropzone Card -->
+        <section id="dropzone" class="group relative bg-white dark:bg-cici-darkCard border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-500/5 rounded-2xl p-8 sm:p-10 text-center cursor-pointer shadow-sm transition-all duration-200">
             <input type="file" id="fileInput" multiple accept=".xml,text/xml" class="hidden">
-            <div class="mx-auto w-14 h-14 rounded-2xl bg-slate-800 group-hover:bg-sky-500/15 flex items-center justify-center mb-4 transition">
-                <svg class="w-7 h-7 text-slate-400 group-hover:text-sky-400 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 group-hover:scale-105 flex items-center justify-center mb-4 transition">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
             </div>
-            <p class="text-base sm:text-lg font-medium text-slate-100">
-                Kéo & thả các file <span class="text-sky-400 font-semibold">.XML</span> vào đây hoặc <span class="underline decoration-sky-500/60 underline-offset-4">chọn từ máy tính</span>
+            <p class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">
+                Kéo & thả các file <span class="text-sky-600 dark:text-sky-400">.XML</span> vào đây hoặc <span class="underline decoration-sky-400 underline-offset-4">chọn từ máy tính</span>
             </p>
-            <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
-                Hỗ trợ chọn nhiều file cùng lúc trong thư mục <code class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">PRIVATE/M4ROOT/CLIP</code>. Mọi dữ liệu được xử lý trực tiếp trên trình duyệt.
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                Hỗ trợ chọn nhiều file trong thư mục <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-xs">PRIVATE/M4ROOT/CLIP</code>. Xử lý 100% trên trình duyệt.
             </p>
         </section>
 
-        <!-- Summary Cards -->
+        <!-- Summary Cards (Cici Toolkits Card Style) -->
         <section id="statsGrid" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Tổng số clip</div>
-                <div id="statTotalFiles" class="mt-2 text-2xl sm:text-3xl font-bold text-white">0</div>
+            <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng số clip</div>
+                    <div id="statTotalFiles" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">0</div>
+                </div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Tổng thời lượng</div>
-                <div id="statTotalDuration" class="mt-2 text-2xl sm:text-3xl font-bold text-sky-400">00:00:00</div>
+
+            <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng thời lượng</div>
+                    <div id="statTotalDuration" class="text-xl sm:text-2xl font-bold text-sky-600 dark:text-sky-400 font-mono">00:00:00</div>
+                </div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Thiết bị phát hiện</div>
-                <div id="statDevices" class="mt-2 text-lg sm:text-xl font-semibold text-white truncate">-</div>
+
+            <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Thiết bị</div>
+                    <div id="statDevices" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">-</div>
+                </div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Độ phân giải chính</div>
-                <div id="statResolutions" class="mt-2 text-lg sm:text-xl font-semibold text-emerald-400 truncate">-</div>
+
+            <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Độ phân giải</div>
+                    <div id="statResolutions" class="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 truncate">-</div>
+                </div>
             </div>
         </section>
 
@@ -109,40 +159,40 @@
                 <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                <input id="searchInput" type="text" placeholder="Tìm tên file, máy ảnh, codec, gamma..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none text-sm text-slate-100 placeholder-slate-500 transition">
+                <input id="searchInput" type="text" placeholder="Tìm tên file, máy ảnh, lens, codec, gamma..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-cici-darkCard border border-slate-200 dark:border-slate-700 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 shadow-sm transition">
             </div>
-            <div class="text-xs text-slate-400">
-                Mẹo: Nhấn vào một dòng bất kỳ để xem <span class="text-slate-200 font-medium">toàn bộ thông tin & XML gốc</span>
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+                Bấm <span class="font-semibold text-sky-600 dark:text-sky-400">Xem toàn bộ thẻ XML</span> trên mỗi clip để kiểm tra dữ liệu gốc
             </div>
         </section>
 
-        <!-- Data Table -->
-        <section class="mt-4">
+        <!-- Clip Cards Container -->
+        <section class="mt-5">
             <div id="tableBody" class="space-y-4">
-                <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-16 text-center text-slate-500">
-                    <div class="text-base font-medium text-slate-400 mb-1">Chưa có dữ liệu</div>
-                    <div class="text-sm">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
+                <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl px-6 py-16 text-center shadow-sm">
+                    <div class="text-base font-semibold text-slate-700 dark:text-slate-300 mb-1">Chưa có dữ liệu</div>
+                    <div class="text-sm text-slate-500 dark:text-slate-400">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
                 </div>
             </div>
         </section>
 
     </div>
 
-    <!-- Custom Notification Toast (Instead of alert) -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
-        <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+    <!-- Custom Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium">
+        <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
         <span id="toastMessage"></span>
     </div>
 
     <!-- Detail Modal -->
-    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 dark:bg-black/70 backdrop-blur-sm">
+        <div class="bg-white dark:bg-cici-darkCard border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
                 <div>
-                    <h2 id="modalTitle" class="text-lg font-bold text-white">Chi tiết file</h2>
-                    <p id="modalSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+                    <h2 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Chi tiết file</h2>
+                    <p id="modalSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
                 </div>
-                <button id="closeModalBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                <button id="closeModalBtn" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -155,6 +205,22 @@
     </div>
 
     <script>
+        // Theme Toggle (Light by default matching Cici Toolkits)
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const moonIcon = document.getElementById('moonIcon');
+        const sunIcon = document.getElementById('sunIcon');
+
+        function applyTheme(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            moonIcon.classList.toggle('hidden', isDark);
+            sunIcon.classList.toggle('hidden', !isDark);
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = !document.documentElement.classList.contains('dark');
+            applyTheme(isDark);
+        });
+
         // DOM Elements
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('fileInput');
@@ -187,7 +253,7 @@
         function showToast(msg, type = 'info') {
             toastMessage.textContent = msg;
             toastIcon.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + 
-                (type === 'error' ? 'bg-rose-400' : type === 'success' ? 'bg-emerald-400' : 'bg-sky-400');
+                (type === 'error' ? 'bg-rose-500' : type === 'success' ? 'bg-emerald-500' : 'bg-sky-500');
             toast.classList.remove('hidden');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
@@ -209,13 +275,13 @@
 
         ['dragenter', 'dragover'].forEach(evt => {
             dropzone.addEventListener(evt, () => {
-                dropzone.classList.add('border-sky-400', 'bg-sky-500/10');
+                dropzone.classList.add('border-sky-500', 'bg-sky-50/70', 'dark:bg-sky-500/10');
             });
         });
 
         ['dragleave', 'drop'].forEach(evt => {
             dropzone.addEventListener(evt, () => {
-                dropzone.classList.remove('border-sky-400', 'bg-sky-500/10');
+                dropzone.classList.remove('border-sky-500', 'bg-sky-50/70', 'dark:bg-sky-500/10');
             });
         });
 
@@ -254,7 +320,6 @@
                     const text = await file.text();
                     const clipInfo = parseSonyXml(text, file.name, file.size);
                     if (clipInfo) {
-                        // Avoid duplicate filenames by updating or adding
                         const existingIdx = parsedClips.findIndex(c => c.fileName === clipInfo.fileName);
                         if (existingIdx >= 0) {
                             parsedClips[existingIdx] = clipInfo;
@@ -358,12 +423,11 @@
             const ltcTable = getTag('LtcChangeTable');
             const tcFps = getAttr(ltcTable, 'tcFps') || 'N/A';
 
-            // Lens info (Sony stores lens in <Lens> tag or AcquisitionRecord <Item>)
+            // Lens info
             const lensEl = getTag('Lens');
             let lensModel = getAttr(lensEl, 'modelName') || getAttr(lensEl, 'name') || '';
             let lensSerial = getAttr(lensEl, 'serialNo') || '';
 
-            // Fallback: search inside <Item name="..."> for Lens info
             if (!lensModel) {
                 const lensItem = items.find(el => {
                     const n = (el.getAttribute('name') || '').toLowerCase();
@@ -380,7 +444,7 @@
                 if (lensSerialItem) lensSerial = lensSerialItem.getAttribute('value') || '';
             }
 
-            // Resolution Label (e.g. 4K / FHD)
+            // Resolution Label
             let resTag = '';
             const w = parseInt(pixel, 10);
             if (w >= 3840) resTag = '4K';
@@ -390,7 +454,7 @@
             // Extract ALL nodes, attributes, and values from XML recursively
             const allEntries = [];
             function traverseNode(node, path) {
-                if (node.nodeType !== 1) return; // ELEMENT_NODE only
+                if (node.nodeType !== 1) return;
                 const currentPath = path ? `${path} > ${node.nodeName}` : node.nodeName;
                 const attrs = Array.from(node.attributes || []).map(a => `${a.name}="${a.value}"`).join(' | ');
                 const directText = Array.from(node.childNodes)
@@ -489,12 +553,12 @@
 
             const summaryHtml = `
                 <div>
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-3">1. Tóm tắt thông số chính</h3>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-3">1. Tóm tắt thông số chính</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         ${fields.map(f => `
-                            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">${escapeHtml(f.label)}</div>
-                                <div class="font-medium text-slate-100 break-words">${escapeHtml(f.value)}</div>
+                            <div class="bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">${escapeHtml(f.label)}</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100 break-words">${escapeHtml(f.value)}</div>
                             </div>
                         `).join('')}
                     </div>
@@ -503,22 +567,22 @@
 
             const allEntriesHtml = `
                 <div>
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-3">2. Toàn bộ dữ liệu trích xuất từ XML (${clip.allEntries.length} mục)</h3>
-                    <div class="border border-slate-800 rounded-xl overflow-hidden">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-3">2. Toàn bộ dữ liệu trích xuất từ XML (${clip.allEntries.length} mục)</h3>
+                    <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                            <thead class="bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                    <th class="px-3 py-2 font-semibold w-1/3">Thẻ (Path)</th>
-                                    <th class="px-3 py-2 font-semibold">Thuộc tính & Giá trị</th>
+                                    <th class="px-3 py-2.5 font-semibold w-1/3">Thẻ (Path)</th>
+                                    <th class="px-3 py-2.5 font-semibold">Thuộc tính & Giá trị</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-800/70 bg-slate-950/40">
+                            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800 bg-white dark:bg-slate-950/40">
                                 ${clip.allEntries.map(e => `
-                                    <tr class="hover:bg-slate-800/40">
-                                        <td class="px-3 py-2 font-mono text-sky-300 break-all align-top">${escapeHtml(e.path)}</td>
-                                        <td class="px-3 py-2 font-mono text-slate-200 break-all align-top">
+                                    <tr class="hover:bg-sky-50/50 dark:hover:bg-slate-800/40">
+                                        <td class="px-3 py-2 font-mono text-sky-700 dark:text-sky-300 break-all align-top">${escapeHtml(e.path)}</td>
+                                        <td class="px-3 py-2 font-mono text-slate-700 dark:text-slate-200 break-all align-top">
                                             ${e.attrs ? `<div>${escapeHtml(e.attrs)}</div>` : ''}
-                                            ${e.text ? `<div class="text-emerald-300 mt-0.5">${escapeHtml(e.text)}</div>` : ''}
+                                            ${e.text ? `<div class="text-emerald-700 dark:text-emerald-300 mt-0.5">${escapeHtml(e.text)}</div>` : ''}
                                         </td>
                                     </tr>
                                 `).join('')}
@@ -529,11 +593,11 @@
             `;
 
             const rawXmlHtml = `
-                <details class="border border-slate-800 rounded-xl bg-slate-950/60 overflow-hidden">
-                    <summary class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 cursor-pointer hover:bg-slate-800/50">
+                <details class="border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900/60 overflow-hidden">
+                    <summary class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/50">
                         3. Xem nội dung XML gốc (Raw XML)
                     </summary>
-                    <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto border-t border-slate-800 whitespace-pre-wrap break-all">${escapeHtml(clip.rawXml)}</pre>
+                    <pre class="p-4 text-xs font-mono text-slate-700 dark:text-slate-300 overflow-x-auto border-t border-slate-200 dark:border-slate-800 whitespace-pre-wrap break-all bg-white dark:bg-slate-950/60">${escapeHtml(clip.rawXml)}</pre>
                 </details>
             `;
 
@@ -543,7 +607,7 @@
             detailModal.classList.add('flex');
         }
 
-        // Render table & summary cards
+        // Render clip cards & summary cards
         function renderTable() {
             const hasData = parsedClips.length > 0;
             exportCsvBtn.disabled = !hasData;
@@ -553,9 +617,9 @@
 
             if (!hasData) {
                 tableBody.innerHTML = `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-16 text-center text-slate-500">
-                        <div class="text-base font-medium text-slate-400 mb-1">Chưa có dữ liệu</div>
-                        <div class="text-sm">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
+                    <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl px-6 py-16 text-center shadow-sm">
+                        <div class="text-base font-semibold text-slate-700 dark:text-slate-300 mb-1">Chưa có dữ liệu</div>
+                        <div class="text-sm text-slate-500 dark:text-slate-400">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
                     </div>`;
                 return;
             }
@@ -578,72 +642,77 @@
 
             if (filtered.length === 0) {
                 tableBody.innerHTML = `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-10 text-center text-slate-400">
-                        Không tìm thấy file nào khớp với từ khóa "<span class="text-white">${escapeHtml(q)}</span>".
+                    <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 rounded-2xl px-6 py-10 text-center text-slate-500 dark:text-slate-400 shadow-sm">
+                        Không tìm thấy file nào khớp với từ khóa "<span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(q)}</span>".
                     </div>`;
                 return;
             }
 
             tableBody.innerHTML = filtered.map((clip) => {
                 const resBadgeColor = clip.resTag === '4K' 
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                    : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                    : 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-500/30';
 
                 return `
-                    <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 shadow-lg transition">
+                    <div class="bg-white dark:bg-cici-darkCard border border-slate-200/80 dark:border-slate-800 hover:border-sky-300 dark:hover:border-slate-700 rounded-2xl p-5 shadow-sm hover:shadow-md transition">
                         <!-- Card Header -->
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <h3 class="text-lg font-bold text-white">${escapeHtml(clip.fileName)}</h3>
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${resBadgeColor}">
+                                <div class="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">${escapeHtml(clip.fileName)}</h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${resBadgeColor}">
                                     ${escapeHtml(clip.resolution)} ${clip.resTag ? '(' + escapeHtml(clip.resTag) + ')' : ''}
                                 </span>
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-mono font-semibold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
                                     ${escapeHtml(clip.duration)}
                                 </span>
                             </div>
-                            <button data-filename="${escapeHtml(clip.fileName)}" class="view-detail-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-slate-200 border border-slate-700 transition">
+                            <button data-filename="${escapeHtml(clip.fileName)}" class="view-detail-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-slate-800 hover:bg-sky-600 hover:text-white text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 transition">
                                 Xem toàn bộ thẻ XML
                             </button>
                         </div>
 
                         <!-- Clear Key-Value Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4 text-sm">
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Thiết bị (Máy ảnh)</div>
-                                <div class="font-semibold text-white">${escapeHtml(clip.device)}</div>
-                                <div class="text-xs text-slate-500 mt-0.5">Serial: ${escapeHtml(clip.serialNo)}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4 text-sm">
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Thiết bị (Máy ảnh)</div>
+                                <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(clip.device)}</div>
+                                <div class="text-xs text-slate-400 mt-0.5">Serial: ${escapeHtml(clip.serialNo)}</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Ống kính (Lens)</div>
-                                <div class="font-semibold text-amber-300">${escapeHtml(clip.lensModel)}</div>
-                                ${clip.lensSerial !== 'N/A' ? `<div class="text-xs text-slate-500 mt-0.5">Serial: ${escapeHtml(clip.lensSerial)}</div>` : ''}
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Ống kính (Lens)</div>
+                                <div class="font-semibold text-amber-600 dark:text-amber-300">${escapeHtml(clip.lensModel)}</div>
+                                ${clip.lensSerial !== 'N/A' ? `<div class="text-xs text-slate-400 mt-0.5">Serial: ${escapeHtml(clip.lensSerial)}</div>` : ''}
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Ngày & Giờ quay</div>
-                                <div class="font-semibold text-slate-100">${escapeHtml(clip.creationDate)}</div>
-                                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(clip.durationFrames)} frames</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Ngày & Giờ quay</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(clip.creationDate)}</div>
+                                <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(clip.durationFrames)} frames</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">FPS (Quay / Xuất)</div>
-                                <div class="font-semibold font-mono text-sky-300">${escapeHtml(clip.fps)}</div>
-                                <div class="text-xs text-slate-500 mt-0.5">Timecode FPS: ${escapeHtml(clip.tcFps)}</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">FPS (Quay / Xuất)</div>
+                                <div class="font-semibold font-mono text-sky-600 dark:text-sky-300">${escapeHtml(clip.fps)}</div>
+                                <div class="text-xs text-slate-400 mt-0.5">Timecode FPS: ${escapeHtml(clip.tcFps)}</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Video Codec</div>
-                                <div class="font-semibold text-slate-100">${escapeHtml(clip.codec)}</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Video Codec</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(clip.codec)}</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Picture Profile / Gamma</div>
-                                <div class="font-semibold text-slate-100">${escapeHtml(clip.gamma)}</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Picture Profile / Gamma</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(clip.gamma)}</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Color Gamut</div>
-                                <div class="font-semibold text-slate-100">${escapeHtml(clip.gamut)}</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Color Gamut</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(clip.gamut)}</div>
                             </div>
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
-                                <div class="text-xs text-slate-400 mb-0.5">Âm thanh</div>
-                                <div class="font-semibold text-slate-100">${escapeHtml(clip.audio)}</div>
+                            <div class="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mb-0.5">Âm thanh</div>
+                                <div class="font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(clip.audio)}</div>
                             </div>
                         </div>
                     </div>
@@ -671,12 +740,12 @@
         // Export to CSV
         exportCsvBtn.addEventListener('click', () => {
             const headers = [
-                'Ten file XML', 'Thiet bi', 'Serial', 'Ngay gio quay', 'Thoi luong', 
+                'Ten file XML', 'Thiet bi', 'Serial', 'Ong kinh (Lens)', 'Ngay gio quay', 'Thoi luong', 
                 'So frame', 'Do phan giai', 'Ty le khung hinh', 'FPS Quay', 'FPS Xuat', 
                 'Codec', 'Gamma', 'Color Gamut', 'Am thanh'
             ];
             const rows = parsedClips.map(c => [
-                c.fileName, c.device, c.serialNo, c.creationDate, c.duration, 
+                c.fileName, c.device, c.serialNo, c.lensModel, c.creationDate, c.duration, 
                 c.durationFrames, c.resolution, c.aspectRatio, c.captureFps, c.formatFps, 
                 c.codec, c.gamma, c.gamut, c.audio
             ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
