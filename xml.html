@@ -1,481 +1,696 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sony XML Metadata Reader</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --surface: #1e293b;
-            --border: #334155;
-            --text: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent: #38bdf8;
-            --accent-hover: #0ea5e9;
-            --badge-bg: #0c4a6e;
-            --badge-text: #7dd3fc;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 24px;
-            line-height: 1.5;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-
-        h1 {
-            font-size: 1.5rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            margin-top: 4px;
-        }
-
-        .actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        button {
-            background-color: var(--surface);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        button:hover:not(:disabled) {
-            background-color: var(--border);
-        }
-
-        button.primary {
-            background-color: var(--accent);
-            color: #0f172a;
-            border-color: var(--accent);
-        }
-
-        button.primary:hover:not(:disabled) {
-            background-color: var(--accent-hover);
-        }
-
-        button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .dropzone {
-            border: 2px dashed var(--border);
-            border-radius: 12px;
-            padding: 40px 20px;
-            text-align: center;
-            background-color: rgba(30, 41, 59, 0.5);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            margin-bottom: 24px;
-        }
-
-        .dropzone:hover, .dropzone.dragover {
-            border-color: var(--accent);
-            background-color: rgba(56, 189, 248, 0.08);
-        }
-
-        .dropzone p {
-            font-size: 1.1rem;
-            margin-bottom: 6px;
-        }
-
-        .dropzone span {
-            color: var(--text-muted);
-            font-size: 0.875rem;
-        }
-
-        #fileInput {
-            display: none;
-        }
-
-        .stats {
-            display: flex;
-            gap: 16px;
-            margin-bottom: 16px;
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-
-        .stats strong {
-            color: var(--text);
-        }
-
-        .table-wrapper {
-            background-color: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 0.875rem;
-        }
-
-        th, td {
-            padding: 12px 16px;
-            border-bottom: 1px solid var(--border);
-            white-space: nowrap;
-        }
-
-        th {
-            background-color: rgba(15, 23, 42, 0.6);
-            color: var(--text-muted);
-            font-weight: 600;
-            position: sticky;
-            top: 0;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
-        }
-
-        tr:hover td {
-            background-color: rgba(255, 255, 255, 0.03);
-        }
-
-        .badge {
-            display: inline-block;
-            background-color: var(--badge-bg);
-            color: var(--badge-text);
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 40px;
-            color: var(--text-muted);
-        }
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <header>
-        <div>
-            <h1>Sony XML Metadata Reader</h1>
-            <div class="subtitle">Đọc thông số video từ file XML đi kèm của máy ảnh Sony (NonRealTimeMeta)</div>
-        </div>
-        <div class="actions">
-            <button id="exportCsvBtn" disabled>Xuất file CSV</button>
-            <button id="clearBtn" disabled>Xóa danh sách</button>
-        </div>
-    </header>
-
-    <div class="dropzone" id="dropzone">
-        <p>Kéo & thả các file <strong>.XML</strong> vào đây hoặc bấm để chọn file</p>
-        <span>Hỗ trợ chọn cùng lúc nhiều file (ví dụ: C0001M01.XML, C0002M01.XML...). Dữ liệu được xử lý hoàn toàn trên máy bạn.</span>
-        <input type="file" id="fileInput" multiple accept=".xml,text/xml">
-    </div>
-
-    <div class="stats" id="stats" style="display: none;">
-        <div>Tổng số file: <strong id="totalFiles">0</strong></div>
-        <div>Tổng thời lượng: <strong id="totalDuration">00:00:00</strong></div>
-    </div>
-
-    <div class="table-wrapper">
-        <table>
-            <thead>
-                <tr>
-                    <th>Tên file XML</th>
-                    <th>Thiết bị (Máy ảnh)</th>
-                    <th>Ngày & giờ quay</th>
-                    <th>Thời lượng</th>
-                    <th>Độ phân giải</th>
-                    <th>FPS (Quay / Xuất)</th>
-                    <th>Codec</th>
-                    <th>Picture Profile / Gamma</th>
-                    <th>Color Gamut</th>
-                    <th>Âm thanh</th>
-                </tr>
-            </thead>
-            <tbody id="tableBody">
-                <tr>
-                    <td colspan="10" class="empty-state">Chưa có file nào được tải lên.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<script>
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const tableBody = document.getElementById('tableBody');
-    const exportCsvBtn = document.getElementById('exportCsvBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const statsDiv = document.getElementById('stats');
-    const totalFilesEl = document.getElementById('totalFiles');
-    const totalDurationEl = document.getElementById('totalDuration');
-
-    let parsedClips = [];
-
-    // Xử lý click vào vùng kéo thả
-    dropzone.addEventListener('click', () => fileInput.click());
-
-    // Xử lý chọn file từ hộp thoại
-    fileInput.addEventListener('change', (e) => {
-        handleFiles(e.target.files);
-        fileInput.value = '';
-    });
-
-    // Xử lý kéo thả
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-        dropzone.addEventListener(eventName, (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-        });
-    });
-
-    ['dragenter', 'dragover'].forEach(eventName => {
-        dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'));
-    });
-
-    ['dragleave', 'drop'].forEach(eventName => {
-        dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'));
-    });
-
-    dropzone.addEventListener('drop', (e) => {
-        handleFiles(e.dataTransfer.files);
-    });
-
-    // Xử lý đọc file
-    async function handleFiles(files) {
-        const xmlFiles = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.xml'));
-        if (xmlFiles.length === 0) return;
-
-        for (const file of xmlFiles) {
-            try {
-                const text = await file.text();
-                const clipInfo = parseSonyXml(text, file.name);
-                if (clipInfo) {
-                    parsedClips.push(clipInfo);
+    <title>Sony XML Metadata Reader Pro</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#090d16',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        }
+                    }
                 }
-            } catch (err) {
-                console.error(`Lỗi khi đọc file ${file.name}:`, err);
+            }
+        }
+    </script>
+</head>
+<body class="bg-studio-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800/80">
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+                    <!-- Inline SVG Camera/Film Icon -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Sony XML Metadata Reader</h1>
+                    <p class="text-sm text-slate-400">Phân tích thông số video chuyên nghiệp từ file XML (XAVC / FX / Alpha)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <button id="exportCsvBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Xuất CSV
+                </button>
+                <button id="clearBtn" disabled class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Xóa tất cả
+                </button>
+            </div>
+        </header>
+
+        <!-- Dropzone -->
+        <section id="dropzone" class="mt-6 group relative border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-900/60 hover:bg-sky-500/5 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all duration-200">
+            <input type="file" id="fileInput" multiple accept=".xml,text/xml" class="hidden">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-slate-800 group-hover:bg-sky-500/15 flex items-center justify-center mb-4 transition">
+                <svg class="w-7 h-7 text-slate-400 group-hover:text-sky-400 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+            </div>
+            <p class="text-base sm:text-lg font-medium text-slate-100">
+                Kéo & thả các file <span class="text-sky-400 font-semibold">.XML</span> vào đây hoặc <span class="underline decoration-sky-500/60 underline-offset-4">chọn từ máy tính</span>
+            </p>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1.5">
+                Hỗ trợ chọn nhiều file cùng lúc trong thư mục <code class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">PRIVATE/M4ROOT/CLIP</code>. Mọi dữ liệu được xử lý trực tiếp trên trình duyệt.
+            </p>
+        </section>
+
+        <!-- Summary Cards -->
+        <section id="statsGrid" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Tổng số clip</div>
+                <div id="statTotalFiles" class="mt-2 text-2xl sm:text-3xl font-bold text-white">0</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Tổng thời lượng</div>
+                <div id="statTotalDuration" class="mt-2 text-2xl sm:text-3xl font-bold text-sky-400">00:00:00</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Thiết bị phát hiện</div>
+                <div id="statDevices" class="mt-2 text-lg sm:text-xl font-semibold text-white truncate">-</div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <div class="text-xs font-medium uppercase tracking-wider text-slate-400">Độ phân giải chính</div>
+                <div id="statResolutions" class="mt-2 text-lg sm:text-xl font-semibold text-emerald-400 truncate">-</div>
+            </div>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section id="toolbar" class="hidden mt-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1 max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input id="searchInput" type="text" placeholder="Tìm tên file, máy ảnh, codec, gamma..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none text-sm text-slate-100 placeholder-slate-500 transition">
+            </div>
+            <div class="text-xs text-slate-400">
+                Mẹo: Nhấn vào một dòng bất kỳ để xem <span class="text-slate-200 font-medium">toàn bộ thông tin & XML gốc</span>
+            </div>
+        </section>
+
+        <!-- Data Table -->
+        <section class="mt-4">
+            <div id="tableBody" class="space-y-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-16 text-center text-slate-500">
+                    <div class="text-base font-medium text-slate-400 mb-1">Chưa có dữ liệu</div>
+                    <div class="text-sm">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Custom Notification Toast (Instead of alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+        <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+                <div>
+                    <h2 id="modalTitle" class="text-lg font-bold text-white">Chi tiết file</h2>
+                    <p id="modalSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button id="closeModalBtn" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="modalContent" class="p-6 overflow-y-auto space-y-6 text-sm">
+                <!-- Dynamic detail items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const tableBody = document.getElementById('tableBody');
+        const exportCsvBtn = document.getElementById('exportCsvBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const statsGrid = document.getElementById('statsGrid');
+        const toolbar = document.getElementById('toolbar');
+        const searchInput = document.getElementById('searchInput');
+
+        const statTotalFiles = document.getElementById('statTotalFiles');
+        const statTotalDuration = document.getElementById('statTotalDuration');
+        const statDevices = document.getElementById('statDevices');
+        const statResolutions = document.getElementById('statResolutions');
+
+        const toast = document.getElementById('toast');
+        const toastIcon = document.getElementById('toastIcon');
+        const toastMessage = document.getElementById('toastMessage');
+
+        const detailModal = document.getElementById('detailModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalSubtitle = document.getElementById('modalSubtitle');
+        const modalContent = document.getElementById('modalContent');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let parsedClips = [];
+        let toastTimer = null;
+
+        // Show custom toast message
+        function showToast(msg, type = 'info') {
+            toastMessage.textContent = msg;
+            toastIcon.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + 
+                (type === 'error' ? 'bg-rose-400' : type === 'success' ? 'bg-emerald-400' : 'bg-sky-400');
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        // Dropzone & File Input Listeners
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            fileInput.value = '';
+        });
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, () => {
+                dropzone.classList.add('border-sky-400', 'bg-sky-500/10');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, () => {
+                dropzone.classList.remove('border-sky-400', 'bg-sky-500/10');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // Search input listener
+        searchInput.addEventListener('input', () => renderTable());
+
+        // Modal close listeners
+        closeModalBtn.addEventListener('click', closeModal);
+        detailModal.addEventListener('click', (e) => {
+            if (e.target === detailModal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        function closeModal() {
+            detailModal.classList.add('hidden');
+            detailModal.classList.remove('flex');
+        }
+
+        // Process uploaded files
+        async function handleFiles(files) {
+            const xmlFiles = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.xml'));
+            if (xmlFiles.length === 0) {
+                showToast('Vui lòng chọn ít nhất một file có đuôi .XML!', 'error');
+                return;
+            }
+
+            let addedCount = 0;
+            for (const file of xmlFiles) {
+                try {
+                    const text = await file.text();
+                    const clipInfo = parseSonyXml(text, file.name, file.size);
+                    if (clipInfo) {
+                        // Avoid duplicate filenames by updating or adding
+                        const existingIdx = parsedClips.findIndex(c => c.fileName === clipInfo.fileName);
+                        if (existingIdx >= 0) {
+                            parsedClips[existingIdx] = clipInfo;
+                        } else {
+                            parsedClips.push(clipInfo);
+                        }
+                        addedCount++;
+                    }
+                } catch (err) {
+                    console.error(`Lỗi đọc file ${file.name}:`, err);
+                    showToast(`Không thể đọc file ${file.name}`, 'error');
+                }
+            }
+
+            parsedClips.sort((a, b) => a.fileName.localeCompare(b.fileName));
+            renderTable();
+            if (addedCount > 0) {
+                showToast(`Đã đọc thành công ${addedCount} file XML.`, 'success');
             }
         }
 
-        // Sắp xếp theo tên file
-        parsedClips.sort((a, b) => a.fileName.localeCompare(b.fileName));
-        renderTable();
-    }
+        // Parse Sony NonRealTimeMeta XML
+        function parseSonyXml(xmlText, fileName, fileSize) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, "application/xml");
 
-    // Hàm parse XML chuẩn Sony NonRealTimeMeta (không phụ thuộc namespace)
-    function parseSonyXml(xmlText, fileName) {
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(xmlText, "application/xml");
+            if (xmlDoc.querySelector("parsererror")) {
+                showToast(`File ${fileName} không đúng định dạng XML!`, 'error');
+                return null;
+            }
 
-        if (xmlDoc.querySelector("parsererror")) {
-            alert(`File ${fileName} không phải XML hợp lệ!`);
-            return null;
-        }
+            const getTag = (tagName) => xmlDoc.getElementsByTagName(tagName)[0];
+            const getAttr = (el, attrName) => el ? (el.getAttribute(attrName) || '') : '';
 
-        const getTag = (tagName) => xmlDoc.getElementsByTagName(tagName)[0];
-        const getAttr = (el, attrName) => el ? (el.getAttribute(attrName) || '') : '';
+            // Device info
+            const device = getTag('Device');
+            const manufacturer = getAttr(device, 'manufacturer');
+            const modelName = getAttr(device, 'modelName');
+            const serialNo = getAttr(device, 'serialNo') || 'N/A';
+            const deviceStr = [manufacturer, modelName].filter(Boolean).join(' ') || 'N/A';
 
-        // 1. Thiết bị
-        const device = getTag('Device');
-        const manufacturer = getAttr(device, 'manufacturer');
-        const modelName = getAttr(device, 'modelName');
-        const deviceStr = [manufacturer, modelName].filter(Boolean).join(' ') || 'N/A';
+            // Creation Date
+            const creationDateEl = getTag('CreationDate');
+            const rawDate = getAttr(creationDateEl, 'value');
+            let formattedDate = rawDate || 'N/A';
+            if (rawDate) {
+                const d = new Date(rawDate);
+                if (!isNaN(d.getTime())) {
+                    formattedDate = d.toLocaleString('vi-VN', {
+                        year: 'numeric', month: '2-digit', day: '2-digit',
+                        hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    });
+                }
+            }
 
-        // 2. Ngày tạo
-        const creationDateEl = getTag('CreationDate');
-        const rawDate = getAttr(creationDateEl, 'value');
-        let formattedDate = rawDate || 'N/A';
-        if (rawDate) {
-            const d = new Date(rawDate);
-            if (!isNaN(d.getTime())) {
-                formattedDate = d.toLocaleString('vi-VN', {
-                    year: 'numeric', month: '2-digit', day: '2-digit',
-                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+            // Video format
+            const videoFrame = getTag('VideoFrame');
+            const videoLayout = getTag('VideoLayout');
+            const videoCodec = getAttr(videoFrame, 'videoCodec') || 'N/A';
+            const captureFps = getAttr(videoFrame, 'captureFps');
+            const formatFps = getAttr(videoFrame, 'formatFps');
+            const pixel = getAttr(videoLayout, 'pixel');
+            const numOfVerticalLine = getAttr(videoLayout, 'numOfVerticalLine');
+            const aspectRatio = getAttr(videoLayout, 'aspectRatio') || 'N/A';
+            const resolution = (pixel && numOfVerticalLine) ? `${pixel}x${numOfVerticalLine}` : 'N/A';
+
+            // Duration
+            const durationEl = getTag('Duration');
+            const durationFrames = parseInt(getAttr(durationEl, 'value'), 10);
+            const fpsNum = parseFps(formatFps || captureFps);
+            let durationSeconds = 0;
+            let durationFormatted = 'N/A';
+
+            if (!isNaN(durationFrames) && fpsNum > 0) {
+                durationSeconds = durationFrames / fpsNum;
+                durationFormatted = formatSeconds(durationSeconds);
+            }
+
+            // Audio format
+            const audioFormat = getTag('AudioFormat');
+            const audioChannels = getAttr(audioFormat, 'numOfChannel');
+            const audioPort = getTag('AudioRecPort');
+            const audioCodec = getAttr(audioPort, 'audioCodec');
+            let audioStr = 'N/A';
+            if (audioChannels || audioCodec) {
+                audioStr = `${audioChannels ? audioChannels + ' CH' : ''} ${audioCodec ? '(' + audioCodec + ')' : ''}`.trim();
+            }
+
+            // AcquisitionRecord Items
+            const items = Array.from(xmlDoc.getElementsByTagName('Item'));
+            const getItemValue = (name) => {
+                const found = items.find(el => el.getAttribute('name') === name);
+                return found ? (found.getAttribute('value') || '') : '';
+            };
+
+            const gamma = getItemValue('CaptureGammaEquation') || 'N/A';
+            const gamut = getItemValue('CaptureColorPrimaries') || 'N/A';
+            const codingEquation = getItemValue('CodingEquations') || 'N/A';
+
+            // Timecode
+            const ltcTable = getTag('LtcChangeTable');
+            const tcFps = getAttr(ltcTable, 'tcFps') || 'N/A';
+
+            // Lens info (Sony stores lens in <Lens> tag or AcquisitionRecord <Item>)
+            const lensEl = getTag('Lens');
+            let lensModel = getAttr(lensEl, 'modelName') || getAttr(lensEl, 'name') || '';
+            let lensSerial = getAttr(lensEl, 'serialNo') || '';
+
+            // Fallback: search inside <Item name="..."> for Lens info
+            if (!lensModel) {
+                const lensItem = items.find(el => {
+                    const n = (el.getAttribute('name') || '').toLowerCase();
+                    return n.includes('lens') && (n.includes('model') || n.includes('name') || n === 'lens');
                 });
+                if (lensItem) lensModel = lensItem.getAttribute('value') || '';
             }
+            if (!lensModel) lensModel = 'Không ghi nhận trong XML';
+            if (!lensSerial) {
+                const lensSerialItem = items.find(el => {
+                    const n = (el.getAttribute('name') || '').toLowerCase();
+                    return n.includes('lens') && n.includes('serial');
+                });
+                if (lensSerialItem) lensSerial = lensSerialItem.getAttribute('value') || '';
+            }
+
+            // Resolution Label (e.g. 4K / FHD)
+            let resTag = '';
+            const w = parseInt(pixel, 10);
+            if (w >= 3840) resTag = '4K';
+            else if (w >= 1920) resTag = 'FHD';
+            else if (w >= 1280) resTag = 'HD';
+
+            // Extract ALL nodes, attributes, and values from XML recursively
+            const allEntries = [];
+            function traverseNode(node, path) {
+                if (node.nodeType !== 1) return; // ELEMENT_NODE only
+                const currentPath = path ? `${path} > ${node.nodeName}` : node.nodeName;
+                const attrs = Array.from(node.attributes || []).map(a => `${a.name}="${a.value}"`).join(' | ');
+                const directText = Array.from(node.childNodes)
+                    .filter(n => n.nodeType === 3)
+                    .map(n => n.nodeValue.trim())
+                    .filter(Boolean)
+                    .join(' ');
+
+                if (attrs || directText) {
+                    allEntries.push({
+                        tag: node.nodeName,
+                        path: currentPath,
+                        attrs: attrs || '',
+                        text: directText || ''
+                    });
+                }
+                Array.from(node.children || []).forEach(child => traverseNode(child, currentPath));
+            }
+            if (xmlDoc.documentElement) {
+                traverseNode(xmlDoc.documentElement, '');
+            }
+
+            return {
+                fileName,
+                xmlSize: (fileSize / 1024).toFixed(1) + ' KB',
+                rawXml: xmlText,
+                allEntries,
+                device: deviceStr,
+                serialNo,
+                lensModel,
+                lensSerial: lensSerial || 'N/A',
+                creationDate: formattedDate,
+                duration: durationFormatted,
+                durationSeconds,
+                durationFrames: isNaN(durationFrames) ? 'N/A' : durationFrames.toLocaleString('vi-VN'),
+                resolution,
+                resTag,
+                aspectRatio,
+                fps: (captureFps || formatFps) ? `${captureFps || '?'} / ${formatFps || '?'}` : 'N/A',
+                captureFps: captureFps || 'N/A',
+                formatFps: formatFps || 'N/A',
+                tcFps,
+                codec: videoCodec,
+                gamma,
+                gamut,
+                codingEquation,
+                audio: audioStr
+            };
         }
 
-        // 3. Video Format
-        const videoFrame = getTag('VideoFrame');
-        const videoLayout = getTag('VideoLayout');
-        const videoCodec = getAttr(videoFrame, 'videoCodec') || 'N/A';
-        const captureFps = getAttr(videoFrame, 'captureFps');
-        const formatFps = getAttr(videoFrame, 'formatFps');
-        const pixel = getAttr(videoLayout, 'pixel');
-        const numOfVerticalLine = getAttr(videoLayout, 'numOfVerticalLine');
-        const resolution = (pixel && numOfVerticalLine) ? `${pixel}x${numOfVerticalLine}` : 'N/A';
-
-        // 4. Thời lượng (Duration tính bằng số frame)
-        const durationEl = getTag('Duration');
-        const durationFrames = parseInt(getAttr(durationEl, 'value'), 10);
-        const fpsNum = parseFps(formatFps || captureFps);
-        let durationSeconds = 0;
-        let durationFormatted = 'N/A';
-
-        if (!isNaN(durationFrames) && fpsNum > 0) {
-            durationSeconds = durationFrames / fpsNum;
-            durationFormatted = formatSeconds(durationSeconds);
+        function parseFps(fpsStr) {
+            if (!fpsStr) return 0;
+            const match = fpsStr.match(/[\d.]+/);
+            return match ? parseFloat(match[0]) : 0;
         }
 
-        // 5. Audio Format
-        const audioFormat = getTag('AudioFormat');
-        const audioChannels = getAttr(audioFormat, 'numOfChannel');
-        const audioEl = getTag('AudioRecPort');
-        const audioCodec = getAttr(audioEl, 'audioCodec');
-        let audioStr = 'N/A';
-        if (audioChannels || audioCodec) {
-            audioStr = `${audioChannels ? audioChannels + ' CH' : ''} ${audioCodec ? '(' + audioCodec + ')' : ''}`.trim();
+        function formatSeconds(totalSec) {
+            const hrs = Math.floor(totalSec / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = Math.floor(totalSec % 60);
+            return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
         }
 
-        // 6. Picture Profile / Gamma / Color Gamut (nằm trong AcquisitionRecord -> Item)
-        const items = Array.from(xmlDoc.getElementsByTagName('Item'));
-        const getItemValue = (name) => {
-            const found = items.find(el => el.getAttribute('name') === name);
-            return found ? (found.getAttribute('value') || '') : '';
-        };
-
-        const gamma = getItemValue('CaptureGammaEquation') || 'N/A';
-        const gamut = getItemValue('CaptureColorPrimaries') || 'N/A';
-
-        return {
-            fileName,
-            device: deviceStr,
-            creationDate: formattedDate,
-            duration: durationFormatted,
-            durationSeconds,
-            resolution,
-            fps: (captureFps || formatFps) ? `${captureFps || '?'} / ${formatFps || '?'}` : 'N/A',
-            codec: videoCodec,
-            gamma,
-            gamut,
-            audio: audioStr
-        };
-    }
-
-    // Chuyển đổi chuỗi FPS của Sony (VD: "59.94p", "25p", "119.88p") sang số
-    function parseFps(fpsStr) {
-        if (!fpsStr) return 0;
-        const match = fpsStr.match(/[\d.]+/);
-        return match ? parseFloat(match[0]) : 0;
-    }
-
-    // Định dạng giây sang HH:MM:SS
-    function formatSeconds(totalSec) {
-        const hrs = Math.floor(totalSec / 3600);
-        const mins = Math.floor((totalSec % 3600) / 60);
-        const secs = Math.floor(totalSec % 60);
-        return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
-    }
-
-    // Render bảng dữ liệu
-    function renderTable() {
-        if (parsedClips.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="10" class="empty-state">Chưa có file nào được tải lên.</td></tr>';
-            exportCsvBtn.disabled = true;
-            clearBtn.disabled = true;
-            statsDiv.style.display = 'none';
-            return;
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
         }
 
-        exportCsvBtn.disabled = false;
-        clearBtn.disabled = false;
-        statsDiv.style.display = 'flex';
+        // Open detail modal for a clip
+        function openDetailModal(clip) {
+            modalTitle.textContent = clip.fileName;
+            modalSubtitle.textContent = `${clip.device} • Quay lúc ${clip.creationDate}`;
 
-        let totalSec = 0;
-        tableBody.innerHTML = parsedClips.map(clip => {
-            totalSec += clip.durationSeconds;
-            return `
-                <tr>
-                    <td><strong>${escapeHtml(clip.fileName)}</strong></td>
-                    <td>${escapeHtml(clip.device)}</td>
-                    <td>${escapeHtml(clip.creationDate)}</td>
-                    <td>${escapeHtml(clip.duration)}</td>
-                    <td><span class="badge">${escapeHtml(clip.resolution)}</span></td>
-                    <td>${escapeHtml(clip.fps)}</td>
-                    <td>${escapeHtml(clip.codec)}</td>
-                    <td>${escapeHtml(clip.gamma)}</td>
-                    <td>${escapeHtml(clip.gamut)}</td>
-                    <td>${escapeHtml(clip.audio)}</td>
-                </tr>
+            const fields = [
+                { label: 'Thiết bị / Máy ảnh', value: clip.device },
+                { label: 'Số Serial máy', value: clip.serialNo },
+                { label: 'Ống kính (Lens)', value: clip.lensModel },
+                { label: 'Serial Lens', value: clip.lensSerial },
+                { label: 'Ngày & giờ quay', value: clip.creationDate },
+                { label: 'Thời lượng', value: `${clip.duration} (${clip.durationFrames} frames)` },
+                { label: 'Độ phân giải', value: `${clip.resolution} ${clip.resTag ? '(' + clip.resTag + ')' : ''}` },
+                { label: 'Tỷ lệ khung hình', value: clip.aspectRatio },
+                { label: 'FPS quay (Capture)', value: clip.captureFps },
+                { label: 'FPS xuất (Format)', value: clip.formatFps },
+                { label: 'Video Codec', value: clip.codec },
+                { label: 'Timecode FPS', value: clip.tcFps },
+                { label: 'Gamma / Picture Profile', value: clip.gamma },
+                { label: 'Color Gamut', value: clip.gamut },
+                { label: 'Coding Equation', value: clip.codingEquation },
+                { label: 'Âm thanh', value: clip.audio },
+                { label: 'Dung lượng file XML', value: clip.xmlSize }
+            ];
+
+            const summaryHtml = `
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-3">1. Tóm tắt thông số chính</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        ${fields.map(f => `
+                            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">${escapeHtml(f.label)}</div>
+                                <div class="font-medium text-slate-100 break-words">${escapeHtml(f.value)}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
             `;
-        }).join('');
 
-        totalFilesEl.textContent = parsedClips.length;
-        totalDurationEl.textContent = formatSeconds(totalSec);
-    }
+            const allEntriesHtml = `
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-3">2. Toàn bộ dữ liệu trích xuất từ XML (${clip.allEntries.length} mục)</h3>
+                    <div class="border border-slate-800 rounded-xl overflow-hidden">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-3 py-2 font-semibold w-1/3">Thẻ (Path)</th>
+                                    <th class="px-3 py-2 font-semibold">Thuộc tính & Giá trị</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 bg-slate-950/40">
+                                ${clip.allEntries.map(e => `
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-3 py-2 font-mono text-sky-300 break-all align-top">${escapeHtml(e.path)}</td>
+                                        <td class="px-3 py-2 font-mono text-slate-200 break-all align-top">
+                                            ${e.attrs ? `<div>${escapeHtml(e.attrs)}</div>` : ''}
+                                            ${e.text ? `<div class="text-emerald-300 mt-0.5">${escapeHtml(e.text)}</div>` : ''}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
 
-    function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-    }
+            const rawXmlHtml = `
+                <details class="border border-slate-800 rounded-xl bg-slate-950/60 overflow-hidden">
+                    <summary class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-300 cursor-pointer hover:bg-slate-800/50">
+                        3. Xem nội dung XML gốc (Raw XML)
+                    </summary>
+                    <pre class="p-4 text-xs font-mono text-slate-300 overflow-x-auto border-t border-slate-800 whitespace-pre-wrap break-all">${escapeHtml(clip.rawXml)}</pre>
+                </details>
+            `;
 
-    // Xóa danh sách
-    clearBtn.addEventListener('click', () => {
-        parsedClips = [];
-        renderTable();
-    });
+            modalContent.innerHTML = summaryHtml + allEntriesHtml + rawXmlHtml;
 
-    // Xuất CSV (có BOM để mở tiếng Việt không lỗi font trên Excel)
-    exportCsvBtn.addEventListener('click', () => {
-        const headers = ['Ten file XML', 'Thiet bi', 'Ngay gio quay', 'Thoi luong', 'Do phan giai', 'FPS (Quay / Xuat)', 'Codec', 'Gamma', 'Color Gamut', 'Am thanh'];
-        const rows = parsedClips.map(c => [
-            c.fileName, c.device, c.creationDate, c.duration, c.resolution, c.fps, c.codec, c.gamma, c.gamut, c.audio
-        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+            detailModal.classList.remove('hidden');
+            detailModal.classList.add('flex');
+        }
 
-        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'sony_clips_metadata.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-    });
-</script>
+        // Render table & summary cards
+        function renderTable() {
+            const hasData = parsedClips.length > 0;
+            exportCsvBtn.disabled = !hasData;
+            clearBtn.disabled = !hasData;
+            statsGrid.classList.toggle('hidden', !hasData);
+            toolbar.classList.toggle('hidden', !hasData);
 
+            if (!hasData) {
+                tableBody.innerHTML = `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-16 text-center text-slate-500">
+                        <div class="text-base font-medium text-slate-400 mb-1">Chưa có dữ liệu</div>
+                        <div class="text-sm">Hãy kéo thả hoặc chọn file .XML từ máy ảnh Sony để bắt đầu phân tích.</div>
+                    </div>`;
+                return;
+            }
+
+            // Update Summary Cards
+            const totalSec = parsedClips.reduce((acc, c) => acc + c.durationSeconds, 0);
+            const uniqueDevices = [...new Set(parsedClips.map(c => c.device).filter(d => d !== 'N/A'))];
+            const uniqueRes = [...new Set(parsedClips.map(c => c.resTag || c.resolution).filter(r => r !== 'N/A'))];
+
+            statTotalFiles.textContent = parsedClips.length;
+            statTotalDuration.textContent = formatSeconds(totalSec);
+            statDevices.textContent = uniqueDevices.length ? uniqueDevices.join(', ') : 'Không rõ';
+            statResolutions.textContent = uniqueRes.length ? uniqueRes.join(' / ') : 'Không rõ';
+
+            // Filter clips
+            const q = searchInput.value.trim().toLowerCase();
+            const filtered = q ? parsedClips.filter(c => 
+                [c.fileName, c.device, c.lensModel, c.codec, c.gamma, c.gamut, c.resolution, c.fps].join(' ').toLowerCase().includes(q)
+            ) : parsedClips;
+
+            if (filtered.length === 0) {
+                tableBody.innerHTML = `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-10 text-center text-slate-400">
+                        Không tìm thấy file nào khớp với từ khóa "<span class="text-white">${escapeHtml(q)}</span>".
+                    </div>`;
+                return;
+            }
+
+            tableBody.innerHTML = filtered.map((clip) => {
+                const resBadgeColor = clip.resTag === '4K' 
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+
+                return `
+                    <div class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 shadow-lg transition">
+                        <!-- Card Header -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h3 class="text-lg font-bold text-white">${escapeHtml(clip.fileName)}</h3>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${resBadgeColor}">
+                                    ${escapeHtml(clip.resolution)} ${clip.resTag ? '(' + escapeHtml(clip.resTag) + ')' : ''}
+                                </span>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                    ${escapeHtml(clip.duration)}
+                                </span>
+                            </div>
+                            <button data-filename="${escapeHtml(clip.fileName)}" class="view-detail-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-sky-500 hover:text-slate-950 text-slate-200 border border-slate-700 transition">
+                                Xem toàn bộ thẻ XML
+                            </button>
+                        </div>
+
+                        <!-- Clear Key-Value Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4 text-sm">
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Thiết bị (Máy ảnh)</div>
+                                <div class="font-semibold text-white">${escapeHtml(clip.device)}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Serial: ${escapeHtml(clip.serialNo)}</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Ống kính (Lens)</div>
+                                <div class="font-semibold text-amber-300">${escapeHtml(clip.lensModel)}</div>
+                                ${clip.lensSerial !== 'N/A' ? `<div class="text-xs text-slate-500 mt-0.5">Serial: ${escapeHtml(clip.lensSerial)}</div>` : ''}
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Ngày & Giờ quay</div>
+                                <div class="font-semibold text-slate-100">${escapeHtml(clip.creationDate)}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(clip.durationFrames)} frames</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">FPS (Quay / Xuất)</div>
+                                <div class="font-semibold font-mono text-sky-300">${escapeHtml(clip.fps)}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Timecode FPS: ${escapeHtml(clip.tcFps)}</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Video Codec</div>
+                                <div class="font-semibold text-slate-100">${escapeHtml(clip.codec)}</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Picture Profile / Gamma</div>
+                                <div class="font-semibold text-slate-100">${escapeHtml(clip.gamma)}</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Color Gamut</div>
+                                <div class="font-semibold text-slate-100">${escapeHtml(clip.gamut)}</div>
+                            </div>
+                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+                                <div class="text-xs text-slate-400 mb-0.5">Âm thanh</div>
+                                <div class="font-semibold text-slate-100">${escapeHtml(clip.audio)}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Attach click event to detail buttons
+            tableBody.querySelectorAll('.view-detail-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const name = btn.getAttribute('data-filename');
+                    const clip = parsedClips.find(c => c.fileName === name);
+                    if (clip) openDetailModal(clip);
+                });
+            });
+        }
+
+        // Clear all clips
+        clearBtn.addEventListener('click', () => {
+            parsedClips = [];
+            searchInput.value = '';
+            renderTable();
+            showToast('Đã xóa toàn bộ danh sách.', 'info');
+        });
+
+        // Export to CSV
+        exportCsvBtn.addEventListener('click', () => {
+            const headers = [
+                'Ten file XML', 'Thiet bi', 'Serial', 'Ngay gio quay', 'Thoi luong', 
+                'So frame', 'Do phan giai', 'Ty le khung hinh', 'FPS Quay', 'FPS Xuat', 
+                'Codec', 'Gamma', 'Color Gamut', 'Am thanh'
+            ];
+            const rows = parsedClips.map(c => [
+                c.fileName, c.device, c.serialNo, c.creationDate, c.duration, 
+                c.durationFrames, c.resolution, c.aspectRatio, c.captureFps, c.formatFps, 
+                c.codec, c.gamma, c.gamut, c.audio
+            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sony_clips_metadata.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file CSV thành công!', 'success');
+        });
+    </script>
 </body>
 </html>
